@@ -15,12 +15,12 @@ $score_lost = isset($xoopsModuleConfig['ESEXAM_LOST']) ? (int) $xoopsModuleConfi
 
 /*-----------資料取得與權限檢查--------------*/
 $asfsn    = Request::getInt('asfsn', 0, 'GET');
-$sub_name = preg_replace('/[^a-zA-Z0-9]/', '', Request::getString('sub_name', '', 'GET'));
 $gv       = Request::getInt('gv', 0, 'GET');
 $old_file = Request::getInt('old_file', 0, 'GET');
 
 $data = list_one_exam($asfsn);
 if (empty($data)) {
+    http_response_code(404);
     exit('找不到指定的作品資料');
 }
 
@@ -28,6 +28,7 @@ if (empty($data)) {
 $exam   = get_tad_assignment((int) ($data['assn'] ?? 0));
 $my_uid = (int) $xoopsUser->uid();
 if (!empty($exam) && !in_array(1, $xoopsUser->groups(), true) && $my_uid !== (int) $exam['uid']) {
+    http_response_code(403);
     exit('非作業管理人，無法觀看評分！');
 }
 
@@ -45,6 +46,8 @@ if (!empty($d['mode'])) {
     $data['project_id'] = $d['project_id'];
 }
 
+// 改以資料庫紀錄的檔名決定真實副檔名（不信任 GET 參數）
+$sub_name = es_exam_get_file_ext((string) ($data['file_name'] ?? ''));
 $assn     = (int) ($data['assn'] ?? 0);
 $file     = _TAD_ASSIGNMENT_UPLOAD_URL . "{$assn}/{$asfsn}.{$sub_name}";
 $realFile = _TAD_ASSIGNMENT_UPLOAD_DIR . "{$assn}/{$asfsn}.{$sub_name}";

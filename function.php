@@ -16,6 +16,83 @@ if (!defined('_TAD_ASSIGNMENT_UPLOAD_URL')) {
 }
 
 /**
+ * 禁止上傳與解壓的危險副檔名黑名單
+ */
+function es_exam_dangerous_extensions(): array
+{
+    return [
+        'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'pht', 'phps',
+        'shtml', 'shtm', 'cgi', 'pl', 'py', 'rb', 'jsp', 'jspx', 'asp', 'aspx', 'asa', 'cer',
+        'sh', 'bash', 'zsh', 'exe', 'dll', 'bat', 'cmd', 'com', 'vbs', 'vbe', 'wsf',
+        'js', 'mjs', 'cjs', 'htm', 'html', 'xhtml', 'mhtml',
+        'htaccess', 'htpasswd', 'ini', 'user', 'config',
+    ];
+}
+
+/**
+ * 確保上傳目錄具備防執行 .htaccess 與防列目錄 index.html
+ */
+function es_exam_protect_upload_dir(string $dir = ''): void
+{
+    $baseDir = rtrim(_TAD_ASSIGNMENT_UPLOAD_DIR, '/\\');
+    if (!is_dir($baseDir)) {
+        @mkdir($baseDir, 0755, true);
+    }
+
+    $htaccessPath = $baseDir . '/.htaccess';
+    if (!is_file($htaccessPath)) {
+        $rules = "Options -Indexes -ExecCGI\n"
+            . "<FilesMatch \"\\.(?i:php[0-9]?|phtml|phar|pht|phps|shtml|cgi|pl|py|jsp|asp|aspx|sh|bat|cmd|exe|htm|html)$\">\n"
+            . "    <IfModule mod_authz_core.c>\n"
+            . "        Require all denied\n"
+            . "    </IfModule>\n"
+            . "    <IfModule !mod_authz_core.c>\n"
+            . "        Order allow,deny\n"
+            . "        Deny from all\n"
+            . "    </IfModule>\n"
+            . "</FilesMatch>\n";
+        @file_put_contents($htaccessPath, $rules);
+    }
+
+    $indexFile = $baseDir . '/index.html';
+    if (!is_file($indexFile)) {
+        @file_put_contents($indexFile, '<script>history.go(-1);</script>');
+    }
+
+    if ('' !== $dir) {
+        $subDir = rtrim($dir, '/\\');
+        if (!is_dir($subDir)) {
+            @mkdir($subDir, 0755, true);
+        }
+        $subIndex = $subDir . '/index.html';
+        if (!is_file($subIndex)) {
+            @file_put_contents($subIndex, '<script>history.go(-1);</script>');
+        }
+    }
+}
+
+/**
+ * 取得安全且經過驗證的用戶端 IP
+ */
+function es_exam_get_client_ip(): string
+{
+    $remoteAddr = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    if (filter_var($remoteAddr, FILTER_VALIDATE_IP)) {
+        return $remoteAddr;
+    }
+    return '';
+}
+
+/**
+ * 由資料庫檔名取得安全的小寫副檔名
+ */
+function es_exam_get_file_ext(string $fileName): string
+{
+    $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+    return preg_replace('/[^a-z0-9]/', '', $ext);
+}
+
+/**
  * 載入模組前台樣式（帶版本號防快取）
  */
 function es_exam_add_module_css(): void

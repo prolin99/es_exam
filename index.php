@@ -27,7 +27,7 @@ function list_tad_assignment_menu(): void
     $xoopsTpl->assign('now_op', 'list_tad_assignment_menu');
 }
 
-// 進入上傳畫面
+// 進入上傳畫面（核驗身分並寫入伺服器端 Session 憑證）
 function tad_assignment_file_form($assn = 0): void
 {
     global $xoopsTpl;
@@ -42,7 +42,7 @@ function tad_assignment_file_form($assn = 0): void
         exit;
     }
 
-    if ($passwd !== (string) $assignment['passwd']) {
+    if (!hash_equals((string) $assignment['passwd'], $passwd)) {
         redirect_header($_SERVER['PHP_SELF'] . "?assn={$assn}", 3, _TAD_ASSIGNMENT_WRONG_PASSWD);
         exit;
     }
@@ -54,6 +54,9 @@ function tad_assignment_file_form($assn = 0): void
     }
 
     foreach ($assignment as $k => $v) {
+        if ('passwd' === $k) {
+            continue; // 不將明文密碼傳回前台樣板
+        }
         $xoopsTpl->assign($k, $v);
     }
 
@@ -67,6 +70,16 @@ function tad_assignment_file_form($assn = 0): void
         redirect_header($_SERVER['PHP_SELF'] . "?assn={$assn}", 3, '找不到合適的學生，請重新輸入座號');
         exit;
     }
+
+    // 將核驗過的學生身分與作業綁定於 Session（有效期 30 分鐘），避免前端隱藏欄位遭竄改或外洩密碼
+    $_SESSION['es_exam_upload'] = [
+        'assn'     => $assn,
+        'class_id' => $class_id,
+        'sit_id'   => $sit_id,
+        'stud_id'  => (string) $stud_data['stud_id'],
+        'author'   => (string) $stud_data['name'],
+        'expires'  => time() + 1800,
+    ];
 
     // 取得中文班名
     $class_list_c = es_class_name_list_c('long');
@@ -97,6 +110,40 @@ function tad_assignment_file_form($assn = 0): void
     $xoopsTpl->assign('now_op', 'tad_assignment_file_form');
 }
 
+/**
+ * 驗證上傳檔案副檔名（後端強制黑名單 + 作業設定白名單）
+ */
+function validate_uploaded_file(array $assignment): void
+{
+    if (empty($_FILES['file']['name']) || (int) ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        redirect_header($_SERVER['PHP_SELF'] . '?assn=' . (int) $assignment['assn'], 3, '檔案上傳失敗或未選擇檔案，請重新上傳！');
+        exit;
+    }
+
+    $origName = (string) $_FILES['file']['name'];
+    $ext      = es_exam_get_file_ext($origName);
+    if ('' === $ext) {
+        redirect_header($_SERVER['PHP_SELF'] . '?assn=' . (int) $assignment['assn'], 3, '要上傳的檔案沒有合法副檔名，請重新命名後再上傳！');
+        exit;
+    }
+
+    // 禁止危險可執行或腳本副檔名
+    if (in_array($ext, es_exam_dangerous_extensions(), true)) {
+        redirect_header($_SERVER['PHP_SELF'] . '?assn=' . (int) $assignment['assn'], 3, '基於系統安全考量，禁止上傳此類型的檔案！');
+        exit;
+    }
+
+    // 若作業有設定允許副檔名白名單，後端強制驗證
+    $ext_file = trim((string) ($assignment['ext_file'] ?? ''));
+    if ('' !== $ext_file) {
+        $allowedExts = array_filter(array_map(static fn ($e) => strtolower(trim($e)), explode(',', $ext_file)));
+        if (!empty($allowedExts) && !in_array($ext, $allowedExts, true)) {
+            redirect_header($_SERVER['PHP_SELF'] . '?assn=' . (int) $assignment['assn'], 3, '只允許上傳副檔名為 ' . htmlspecialchars($ext_file, ENT_QUOTES, 'UTF-8') . ' 的檔案！');
+            exit;
+        }
+    }
+}
+
 // 上傳動作，新增資料到 exam_files
 function insert_tad_assignment_file(): int
 {
@@ -107,21 +154,53 @@ function insert_tad_assignment_file(): int
         exit;
     }
 
-    $assn     = Request::getInt('assn', 0, 'POST');
-    $passwd   = Request::getString('passwd', '', 'POST');
-    $class_id = Request::getString('class_id', '', 'POST');
-    $sit_id   = Request::getInt('sit_id', 0, 'POST');
-    $stud_id  = Request::getString('stud_id', '', 'POST');
+    $postedAssn = Request::getInt('assn', 0, 'POST');
+    $sessionAuth = $_SESSION['es_exam_upload'] ?? null;
 
-    // 密碼與狀態再次確認
-    $assignment = get_tad_assignment($assn);
-    if (empty($assignment) || $passwd !== (string) $assignment['passwd'] || (int) $assignment['upload_mode'] === 0) {
-        redirect_header($_SERVER['PHP_SELF'], 3, _TAD_ASSIGNMENT_WRONG_PASSWD);
+    // 驗證伺服器端 Session 上傳憑證，杜絕竄改座號/學號覆蓋他人作品
+    if (
+        !is_array($sessionAuth)
+        || (int) ($sessionAuth['assn'] ?? 0) !== $postedAssn
+        || (int) ($sessionAuth['expires'] ?? 0) < time()
+    ) {
+        unset($_SESSION['es_exam_upload']);
+        redirect_header($_SERVER['PHP_SELF'] . "?assn={$postedAssn}", 3, '上傳登入已逾時或驗證無效，請重新登入！');
         exit;
     }
 
-    $now      = date('Y-m-d H:i:s');
-    $old_file = get_stud_old_exam($assn, $class_id, $sit_id);
+    $assn     = (int) $sessionAuth['assn'];
+    $class_id = (string) $sessionAuth['class_id'];
+    $sit_id   = (int) $sessionAuth['sit_id'];
+    $stud_id  = (string) $sessionAuth['stud_id'];
+    $authorRaw = (string) $sessionAuth['author'];
+
+    // 確認作業存在且目前仍開放上傳
+    $assignment = get_tad_assignment($assn);
+    if (empty($assignment) || (int) $assignment['upload_mode'] === 0) {
+        redirect_header($_SERVER['PHP_SELF'], 3, '這個作業目前不開放上傳！');
+        exit;
+    }
+
+    $isNoFile    = ((int) ($assignment['no_file'] ?? 0) === 1);
+    $isUploadUrl = ((int) ($assignment['upload_url'] ?? 0) === 1);
+
+    // 檔案上傳模式：先完成後端檔案安全驗證，通過後才異動舊檔與寫入資料庫
+    if (!$isNoFile && !$isUploadUrl) {
+        validate_uploaded_file($assignment);
+    }
+
+    // 網址模式：驗證為合法 http/https 網址，防範 javascript: XSS
+    $show_name_raw = '';
+    if (!$isNoFile && $isUploadUrl) {
+        $show_name_raw = trim(Request::getString('show_name', '', 'POST'));
+        if ('' === $show_name_raw || !preg_match('/^https?:\/\//i', $show_name_raw)) {
+            redirect_header($_SERVER['PHP_SELF'] . "?assn={$assn}", 3, '請輸入有效的 http:// 或 https:// 網址！');
+            exit;
+        }
+    }
+
+    $now         = date('Y-m-d H:i:s');
+    $old_file    = get_stud_old_exam($assn, $class_id, $sit_id);
     $no_real_del = !empty($xoopsModuleConfig['ESEXAM_MULTI_FILES']);
 
     if (!empty($old_file['old_asfsn'])) {
@@ -132,21 +211,16 @@ function insert_tad_assignment_file(): int
         }
     }
 
-    // 資料檢查
+    // 資料檢查與跳脫
     $myts            = \MyTextSanitizer::getInstance();
     $desc            = $xoopsDB->escape($myts->htmlSpecialChars(Request::getString('desc', '', 'POST')));
-    $author          = $xoopsDB->escape($myts->htmlSpecialChars(Request::getString('author', '', 'POST')));
-    $show_name       = $xoopsDB->escape($myts->htmlSpecialChars(Request::getString('show_name', '', 'POST')));
+    $author          = $xoopsDB->escape($myts->htmlSpecialChars($authorRaw));
+    $show_name       = $xoopsDB->escape($myts->htmlSpecialChars($show_name_raw));
     $team_sitid_raw  = Request::getString('team_sitid_list', '', 'POST');
     $team_sitid_list = $xoopsDB->escape(preg_replace('/[^0-9\s,]+/', '', $team_sitid_raw));
     $safeClassId     = $xoopsDB->escape($class_id);
     $safeStudId      = $xoopsDB->escape($stud_id);
-
-    // 取得 IP (可能 IPv6 或 IPv4)
-    $remoIP = !empty($_SERVER['HTTP_X_FORWARDED_FOR'])
-        ? (string) $_SERVER['HTTP_X_FORWARDED_FOR']
-        : (string) ($_SERVER['REMOTE_ADDR'] ?? '');
-    $safeIP = $xoopsDB->escape($remoIP);
+    $safeIP          = $xoopsDB->escape(es_exam_get_client_ip());
 
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('exam_files') . "` (`assn`, `show_name`, `memo`, `class_id`, `sit_id`, `author`, `stud_id`, `up_time`, `comment`, `up_ip`, `team_sitid_list`)
             VALUES ({$assn}, '{$show_name}', '{$desc}', '{$safeClassId}', {$sit_id}, '{$author}', '{$safeStudId}', '{$now}', '', '{$safeIP}', '{$team_sitid_list}')";
@@ -156,7 +230,12 @@ function insert_tad_assignment_file(): int
     // 取得最後新增資料的流水編號
     $asfsn = (int) $xoopsDB->getInsertId();
 
-    upload_file($asfsn, $assn);
+    if (!$isNoFile && !$isUploadUrl) {
+        upload_file($asfsn, $assn);
+    }
+
+    // 上傳完成後清除一次性 Session 憑證
+    unset($_SESSION['es_exam_upload']);
 
     return $assn;
 }
@@ -173,6 +252,9 @@ function upload_file($asfsn = 0, $assn = 0): void
         return;
     }
 
+    $targetDir = _TAD_ASSIGNMENT_UPLOAD_DIR . "{$assn}/";
+    es_exam_protect_upload_dir($targetDir);
+
     require_once XOOPS_ROOT_PATH . '/modules/tadtools/upload/class.upload.php';
     set_time_limit(0);
     ini_set('memory_limit', '150M');
@@ -183,14 +265,15 @@ function upload_file($asfsn = 0, $assn = 0): void
         $flv_handle->mime_check         = false;
         $flv_handle->auto_create_dir    = true;
         $flv_handle->file_new_name_body = (string) $asfsn;
-        $flv_handle->process(_TAD_ASSIGNMENT_UPLOAD_DIR . "{$assn}/");
+        $flv_handle->process($targetDir);
 
         $now = date('Y-m-d H:i:s');
         if ($flv_handle->processed) {
             $flv_handle->clean();
-            $safeName = $xoopsDB->escape((string) $_FILES['file']['name']);
+            $myts     = \MyTextSanitizer::getInstance();
+            $safeName = $xoopsDB->escape($myts->htmlSpecialChars(basename((string) $_FILES['file']['name'])));
             $safeSize = (int) ($_FILES['file']['size'] ?? 0);
-            $safeType = $xoopsDB->escape((string) ($_FILES['file']['type'] ?? ''));
+            $safeType = $xoopsDB->escape(substr((string) ($_FILES['file']['type'] ?? ''), 0, 100));
 
             $sql = 'UPDATE `' . $xoopsDB->prefix('exam_files') . "` SET `file_name` = '{$safeName}', `file_size` = '{$safeSize}', `file_type` = '{$safeType}', `up_time` = '{$now}' WHERE `asfsn` = {$asfsn}";
             $xoopsDB->queryF($sql) or redirect_header($_SERVER['PHP_SELF'], 3, $xoopsDB->error());

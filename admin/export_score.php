@@ -11,6 +11,11 @@ require_once dirname(dirname(dirname(__DIR__))) . '/include/cp_header.php';
 require_once dirname(__DIR__) . '/function.php';
 $xoopsLogger->activated = false;
 
+if (!$xoopsUser || !$xoopsModule || !$xoopsUser->isAdmin($xoopsModule->getVar('mid'))) {
+    redirect_header(XOOPS_URL, 3, '權限不足，無法匯出成績！');
+    exit;
+}
+
 require_once XOOPS_ROOT_PATH . '/modules/tadtools/vendor/phpoffice/phpexcel/Classes/PHPExcel.php'; //引入 PHPExcel 物件庫
 require_once XOOPS_ROOT_PATH . '/modules/tadtools/vendor/phpoffice/phpexcel/Classes/PHPExcel/IOFactory.php'; //引入PHPExcel_IOFactory 物件庫
 

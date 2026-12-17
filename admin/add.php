@@ -159,6 +159,12 @@ switch ($op) {
             redirect_header('main.php', 3, '安全驗證失敗，請重新整理後再試！');
             exit;
         }
+        $exam   = get_tad_assignment($assn);
+        $my_uid = (int) $xoopsUser->uid();
+        if (empty($exam) || (!in_array(1, $xoopsUser->groups(), true) && $my_uid !== (int) $exam['uid'])) {
+            redirect_header('main.php', 3, '非此作業管理人，無法刪除！');
+            exit;
+        }
         delete_tad_assignment($assn);
         header('location: main.php');
         exit;

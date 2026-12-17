@@ -193,11 +193,6 @@
           <div class="col-md-9 offset-md-3 d-flex flex-wrap align-items-center gap-2">
             <input type="hidden" name="assn" value="<{$assn|default:0}>">
             <input type="hidden" name="op" value="insert_tad_assignment_file">
-            <input type="hidden" name="passwd" value="<{$passwd|default:''}>">
-            <input type="hidden" name="class_id" value="<{$class_id|default:''}>">
-            <input type="hidden" name="sit_id" value="<{$sit_id|default:0}>">
-            <input type="hidden" name="author" value="<{$stud_data.name|default:''}>">
-            <input type="hidden" name="stud_id" value="<{$stud_data.stud_id|default:''}>">
             <{$XOOPS_TOKEN|default:''}>
             <button type="submit" class="btn btn-primary">
               <i class="fa fa-upload" aria-hidden="true"></i> <{$smarty.const._MD_SAVE}>

@@ -6,22 +6,38 @@ require_once __DIR__ . '/header.php';
 require_once XOOPS_ROOT_PATH . '/header.php';
 
 /*-----------function區--------------*/
-$myts = \MyTextSanitizer::getInstance();
+$myts  = \MyTextSanitizer::getInstance();
+$asfsn = Request::getInt('asfsn', 0, 'GET');
 
-$asfsn    = Request::getInt('asfsn', 0, 'GET');
-$sub_name = preg_replace('/[^a-zA-Z0-9]/', '', Request::getString('sub_name', '', 'GET'));
-
-// 取得作業
+// 取得作業作品
 $data = list_one_exam($asfsn);
+if (empty($data)) {
+    http_response_code(404);
+    exit('找不到指定的作品資料');
+}
+
+$assn = (int) ($data['assn'] ?? 0);
+$exam = get_tad_assignment($assn);
+if (empty($exam)) {
+    http_response_code(404);
+    exit('找不到指定的作業主題');
+}
+
+// 權限檢查：未開放展示的作業僅允許模組管理員觀看
+if ((int) ($exam['open_show'] ?? 0) === 0 && !$isAdmin) {
+    http_response_code(403);
+    exit('本主題不開放作品展示！');
+}
 
 // 作品說明做處理
 $data['memo']       = $myts->displayTarea((string) ($data['memo'] ?? ''));
 $data['memo_plain'] = trim(strip_tags($data['memo']));
 
-$assn      = (int) ($data['assn'] ?? 0);
-$file      = _TAD_ASSIGNMENT_UPLOAD_URL . "{$assn}/{$asfsn}.{$sub_name}";
-$realFile  = _TAD_ASSIGNMENT_UPLOAD_DIR . "{$assn}/{$asfsn}.{$sub_name}";
-$file_mode = '';
+// 改以資料庫紀錄的檔名決定真實副檔名（不信任 GET 參數）
+$sub_name   = es_exam_get_file_ext((string) ($data['file_name'] ?? ''));
+$file       = _TAD_ASSIGNMENT_UPLOAD_URL . "{$assn}/{$asfsn}.{$sub_name}";
+$realFile   = _TAD_ASSIGNMENT_UPLOAD_DIR . "{$assn}/{$asfsn}.{$sub_name}";
+$file_mode  = '';
 $sb3_base64 = '';
 
 if ('' !== $sub_name) {

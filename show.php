@@ -1,116 +1,121 @@
 <?php
-/*
-// Cross-Origin Resource Sharing Header
-header('Access-Control-Allow-Origin: http://120.116.24.96:8000');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: X-Requested-With, Content-Type, Accept');
-*/
+use Xmf\Request;
 use XoopsModules\Tadtools\Utility;
+
 /*-----------引入檔案區--------------*/
-include 'header.php';
+require_once __DIR__ . '/header.php';
 $xoopsOption['template_main'] = 'es_exam_show.tpl';
-include_once XOOPS_ROOT_PATH.'/header.php';
+require_once XOOPS_ROOT_PATH . '/header.php';
 
 /*-----------function區--------------*/
-//列出所有tad_assignment資料
-function list_tad_assignment_menu()
+
+// 列出所有作業主題選單
+function list_tad_assignment_menu(): void
 {
-    global $xoopsDB,$xoopsModule,$isAdmin,$xoopsTpl;
+    global $xoopsTpl;
 
-    //取得中文班名
-  $class_list_c = es_class_name_list_c('long');
-
-    $alldata = get_exam_list('');
+    $class_list_c = es_class_name_list_c('long');
+    $alldata      = get_exam_list('');
 
     $xoopsTpl->assign('class_list_c', $class_list_c);
     $xoopsTpl->assign('select_assn_all', $alldata);
 }
 
-//列出所有tad_assignment_file資料
-function list_tad_assignment_file($assn = '', $order='')
+// 列出所有作業上傳檔案資料
+function list_tad_assignment_file($assn = 0, $order = ''): void
 {
-    global $xoopsDB,$xoopsModule,$isAdmin,$xoopsTpl  ,$xoopsModuleConfig;
+    global $xoopsDB, $xoopsTpl, $xoopsModuleConfig;
 
-    $DBV = get_tad_assignment($assn);
-    foreach ($DBV as $k => $v) {
-        $$k = $v;
-        $xoopsTpl->assign($k, $v);
+    $assn = (int) $assn;
+    $DBV  = get_tad_assignment($assn);
+    if (empty($DBV)) {
+        return;
     }
 
-    if ($order=='num_id')
-      $sql = 'select * from '.$xoopsDB->prefix('exam_files')." where assn='{$assn}' order by sit_id ";
-    else
-      $sql = 'select * from '.$xoopsDB->prefix('exam_files')." where assn='{$assn}' order by `up_time`  DESC ,sit_id ";
+    foreach ($DBV as $k => $v) {
+        $xoopsTpl->assign($k, $v);
+    }
+    $title = (string) ($DBV['title'] ?? '');
+
+    if ('num_id' === $order) {
+        $sql = 'SELECT * FROM `' . $xoopsDB->prefix('exam_files') . "` WHERE `assn` = {$assn} ORDER BY `sit_id` ASC, `up_time` DESC";
+    } else {
+        $sql = 'SELECT * FROM `' . $xoopsDB->prefix('exam_files') . "` WHERE `assn` = {$assn} ORDER BY `up_time` DESC, `sit_id` ASC";
+    }
     $result = $xoopsDB->query($sql) or redirect_header($_SERVER['PHP_SELF'], 3, $xoopsDB->error());
 
-    $i = 0;
-  //$data="";
-  //拉bar秀成績，低限
-  //$bar_base_score = 51;
-  $bar_base_score = $xoopsModuleConfig['ESEXAM_BASE'];
+    $bar_base_score = isset($xoopsModuleConfig['ESEXAM_BASE']) ? (float) $xoopsModuleConfig['ESEXAM_BASE'] : 70.0;
+    $scoreRange     = (100 - $bar_base_score) > 0 ? (100 - $bar_base_score) : 30.0;
+    $myts           = \MyTextSanitizer::getInstance();
+
+    $data       = [];
+    $files_has  = [];
+    $ifram_show = 0;
+    $file_mode  = '';
+    $i          = 0;
 
     while ($all = $xoopsDB->fetchArray($result)) {
-        foreach ($all as $k => $v) {
-            $$k = $v;
-            $data[$i][$k] = $v;
+        $data[$i] = $all;
+
+        // 只出現姓氏保護隱私
+        $data[$i]['author'] = mb_substr((string) $all['author'], 0, 1, 'UTF-8') . '同學';
+
+        // 分數拉 bar 與星等
+        $score = (float) ($all['score'] ?? 0);
+        if ($score > 0) {
+            $data[$i]['bar']        = floor(($score - $bar_base_score) / ($scoreRange / 7)) * 14 + 10;
+            $data[$i]['score_star'] = max(0, ($score - $bar_base_score) / ($scoreRange / 5));
+        } else {
+            $data[$i]['bar']        = 0;
+            $data[$i]['score_star'] = 0;
         }
-        //只出現姓
-        $data[$i]['author'] = mb_substr($data[$i]['author'], 0, 1, 'UTF-8').'同學';
+        $data[$i]['score_bar'] = max(0, $score - $bar_base_score);
 
-        //分數拉bar 7 等份
-        if ($data[$i]['score']) {
-            $data[$i]['bar'] = floor(($data[$i]['score'] - $bar_base_score) / ((100 - $bar_base_score) / 7)) * 14 + 10;
-            $data[$i]['score_star'] = ($data[$i]['score'] - $bar_base_score) / ((100 - $bar_base_score) / 5);
-        }
+        // 作品說明
+        $data[$i]['memo']       = $myts->displayTarea((string) ($all['memo'] ?? ''));
+        $data[$i]['memo_plain'] = strip_tags($data[$i]['memo']);
 
-        //作品說明做處理
-        $myts = &MyTextSanitizer::getInstance();
-        $data[$i]['memo'] = $myts->displayTarea($data[$i]['memo']);
-
-        //上傳網址放在 show_name ， 檢查是否可做 iframe
-        if ($show_name){
-            $d = get_url_iframe($show_name, $data[$i]['asfsn'] , $data[$i]['assn']  ,$data[$i]['sit_id'] . '.' . $data[$i]['author']  . $data[$i]['up_time']  ) ;
-            $show_name= $d['link'] ;
-            //echo $show_name ;
-        }
-
-        $filepart = explode('.', $file_name);
-        foreach ($filepart as $ff) {
-            $sub_name = strtolower($ff);
-        }
-        if (count($filepart??[]) <=1)
-          $sub_name='txt' ;
-
-        //檔案可以 iframe
-        if (preg_match('/(sb|sb2|sb3|swf|pdf)/i', $sub_name)) {
-          //$show_name ="<a href='show_file.php?asfsn={$data[$i]['asfsn']}&sub_name=$sub_name' class='assignment_fancy_{$data[$i]['assn']}' rel='group' target='show' >$file_name</a>" ;
-          $ifram_show=1 ;
+        // 上傳網址檢查是否可做 iframe
+        $show_name = (string) ($all['show_name'] ?? '');
+        if ('' !== $show_name) {
+            $d         = get_url_iframe($show_name, $all['asfsn'], $all['assn'], $all['sit_id'] . '.' . $data[$i]['author'] . ' ' . $all['up_time']);
+            $show_name = $d['link'];
         }
 
+        $file_name = (string) ($all['file_name'] ?? '');
+        $filepart  = '' !== $file_name ? explode('.', $file_name) : [];
+        $sub_name  = count($filepart) > 1 ? strtolower((string) end($filepart)) : 'txt';
 
-        $data[$i]['sub_name'] = $sub_name;
+        if ('' !== $file_name && preg_match('/^(sb|sb2|sb3|swf|pdf)$/i', $sub_name)) {
+            $ifram_show = 1;
+        }
+
+        $data[$i]['sub_name']  = $sub_name;
         $data[$i]['show_name'] = $show_name;
-        //
-        $ip_split = preg_split("/[:.]+/", $data[$i]['up_ip']);
-        $data[$i]['up_ip_all'] =  $data[$i]['up_ip'] ;
-        $data[$i]['up_ip'] =  end($ip_split) ;
-        //$data[$i]['up_ip'] = substr($data[$i]['up_ip'],-7)  ;
-        //判別是否有多個檔案 後面的為舊檔
-        if ($files_has[$stud_id])
-            $data[$i]['old_file'] = 1 ;
-        else {
-            $files_has[$stud_id] = 1 ;
-            $data[$i]['old_file'] = 0 ;
+
+        $up_ip                  = (string) ($all['up_ip'] ?? '');
+        $ip_split               = '' !== $up_ip ? preg_split('/[:.]+/', $up_ip) : [];
+        $data[$i]['up_ip_all']  = $up_ip;
+        $data[$i]['up_ip']      = !empty($ip_split) ? (string) end($ip_split) : '';
+
+        // 判別是否有多個檔案，後面的為舊檔
+        $stud_id = (string) ($all['stud_id'] ?? '');
+        if (!empty($files_has[$stud_id])) {
+            $data[$i]['old_file'] = 1;
+        } else {
+            $files_has[$stud_id]  = 1;
+            $data[$i]['old_file'] = 0;
         }
 
         ++$i;
     }
 
-    //取得作業
-    $stud = list_exam_file($assn);
+    // 同步取得班級名單與同組組員資訊（會 assign class_students）
+    list_exam_file($assn);
 
     $xoopsTpl->assign('title', $title);
     $xoopsTpl->assign('assn', $assn);
+    $xoopsTpl->assign('order', $order);
     $xoopsTpl->assign('file_data', $data);
     $xoopsTpl->assign('now_op', 'list_tad_assignment_file');
     $xoopsTpl->assign('ifram_show', $ifram_show);
@@ -118,35 +123,42 @@ function list_tad_assignment_file($assn = '', $order='')
 }
 
 /*-----------執行動作判斷區----------*/
-$_REQUEST['op'] = (empty($_REQUEST['op'])) ? '' : $_REQUEST['op'];
-$assn = (!isset($_REQUEST['assn'])) ? '' : intval($_REQUEST['assn']);
-$asfsn = (!isset($_REQUEST['asfsn'])) ? '' : intval($_REQUEST['asfsn']);
-$stud_id = (!isset($_REQUEST['stud_id'])) ? '' : intval($_REQUEST['stud_id']);
+$op      = Request::getString('op', '');
+$assn    = Request::getInt('assn', 0);
+$asfsn   = Request::getInt('asfsn', 0);
+$stud_id = Request::getString('stud_id', '');
+$order   = Request::getString('order', '', 'GET');
 
-switch ($_REQUEST['op']) {
+switch ($op) {
+    // 刪除資料（僅限管理員透過 POST + CSRF Token 執行）
+    case 'delete_tad_assignment_file':
+        if (!$isAdmin) {
+            redirect_header("show.php?assn={$assn}", 3, '權限不足，無法刪除作品！');
+            exit;
+        }
+        if ('POST' !== Request::getMethod() || !$GLOBALS['xoopsSecurity']->check()) {
+            redirect_header("show.php?assn={$assn}", 3, '安全驗證失敗，請重新整理後再試！');
+            exit;
+        }
+        delete_tad_assignment_file($asfsn, $stud_id);
+        header("location: show.php?assn={$assn}");
+        exit;
 
-  //刪除資料
-  case 'delete_tad_assignment_file':
-  delete_tad_assignment_file($asfsn, $stud_id);
-  header("location: show.php?assn=$assn");
-  break;
-
-  default:
-
-  list_tad_assignment_menu();
-
-  if (!empty($assn)) {
-      list_tad_assignment_file($assn ,$_GET['order']);
-  }
-  break;
+    default:
+        list_tad_assignment_menu();
+        if ($assn > 0) {
+            list_tad_assignment_file($assn, $order);
+        }
+        break;
 }
 
-
 /*-----------秀出結果區--------------*/
-$xoopsTpl->assign('toolbar', Utility::toolbar_bootstrap($interface_menu));
+es_exam_add_module_css();
+$xoopsTpl->assign('toolbar', Utility::toolbar_bootstrap($interface_menu, false, $interface_icon));
 $xoopsTpl->assign('bootstrap', Utility::get_bootstrap());
 $xoopsTpl->assign('jquery', Utility::get_jquery(true));
 $xoopsTpl->assign('isAdmin', $isAdmin);
 $xoopsTpl->assign('assn', $assn);
+$xoopsTpl->assign('es_exam_token', $GLOBALS['xoopsSecurity']->createToken());
 
-include_once XOOPS_ROOT_PATH.'/footer.php';
+require_once XOOPS_ROOT_PATH . '/footer.php';

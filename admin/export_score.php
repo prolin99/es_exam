@@ -4,9 +4,12 @@
 // 製作日期：2014-05-01
 // $Id:$
 // ------------------------------------------------------------------------- //
+use Xmf\Request;
+
 /*-----------引入檔案區--------------*/
-include_once "header.php";
-include_once "../function.php";
+require_once dirname(dirname(dirname(__DIR__))) . '/include/cp_header.php';
+require_once dirname(__DIR__) . '/function.php';
+$xoopsLogger->activated = false;
 
 require_once XOOPS_ROOT_PATH . '/modules/tadtools/vendor/phpoffice/phpexcel/Classes/PHPExcel.php'; //引入 PHPExcel 物件庫
 require_once XOOPS_ROOT_PATH . '/modules/tadtools/vendor/phpoffice/phpexcel/Classes/PHPExcel/IOFactory.php'; //引入PHPExcel_IOFactory 物件庫
@@ -15,82 +18,90 @@ require_once XOOPS_ROOT_PATH . '/modules/tadtools/vendor/phpoffice/phpexcel/Clas
 
 
 //取得一項作業的成績
-function get_score($assn , $class_stud_list )  {
-	global $xoopsDB,$xoopsModule,$isAdmin,$xoopsTpl ,$xoopsModuleConfig ;
-  	//個人作品
-  	$sql = "select stud_id , score , team_sitid_list from ".$xoopsDB->prefix("exam_files")." where assn='{$assn}' order by sit_id  ";
+function get_score($assn, $class_stud_list)
+{
+    global $xoopsDB;
+    $assn = (int) $assn;
+    $data = [];
+    //個人作品
+    $sql = 'SELECT `stud_id`, `score`, `team_sitid_list` FROM `' . $xoopsDB->prefix('exam_files') . "` WHERE `assn` = {$assn} ORDER BY `sit_id`";
 
-  	$result = $xoopsDB->query($sql) or die($sql."<br>". $xoopsDB->error());
-  	while($row=$xoopsDB->fetchArray($result)){
-		if  ($row['score']==0 )
-			$row['score']='未評' ;
-		$data[$row['stud_id']]=$row['score'] ;
-		//組員的分數
-		if ($row['team_sitid_list']) {
-			$sit_list = preg_split("/[\s,]+/", $row['team_sitid_list']);
-			foreach( $sit_list as $ord_id => $sid){
-				$int_id = intval($sid) ;
-				if ($int_id > 0 )
-					$gstud_id = $class_stud_list[$int_id]['stud_id'] ;
-					$data[$gstud_id]=$row['score'] ;
-
-			}
-		}
-   	}
-   	return $data ;
-
+    $result = $xoopsDB->query($sql) or die($sql . '<br>' . $xoopsDB->error());
+    while ($row = $xoopsDB->fetchArray($result)) {
+        if ((float) $row['score'] == 0) {
+            $row['score'] = '未評';
+        }
+        $data[$row['stud_id']] = $row['score'];
+        //組員的分數
+        if (!empty($row['team_sitid_list'])) {
+            $sit_list = preg_split('/[\s,]+/', $row['team_sitid_list']);
+            foreach ($sit_list as $sid) {
+                $int_id = (int) $sid;
+                if ($int_id > 0 && isset($class_stud_list[$int_id]['stud_id'])) {
+                    $gstud_id        = $class_stud_list[$int_id]['stud_id'];
+                    $data[$gstud_id] = $row['score'];
+                }
+            }
+        }
+    }
+    return $data;
 }
 
 
-function get_class_stud_list( $class_id ) {
-	//取得該班的學生名冊
-	global  $xoopsDB ;
+function get_class_stud_list($class_id)
+{
+    //取得該班的學生名冊
+    global $xoopsDB;
+    $safeClass = $xoopsDB->escape((string) $class_id);
+    $data      = [];
 
-		$sql =  "  SELECT  class_id ,stud_id , class_sit_num , name  FROM " . $xoopsDB->prefix("e_student") . "   where class_id='$class_id'   order by  class_sit_num " ;
-		$result = $xoopsDB->query($sql) or die($sql."<br>". $xoopsDB->error());
-		while($row=$xoopsDB->fetchArray($result)){
-			$sit_id = $row['class_sit_num'] ;
- 			$data[$sit_id]=$row ;
-		}
-	return $data ;
-
+    $sql    = 'SELECT `class_id`, `stud_id`, `class_sit_num`, `name` FROM `' . $xoopsDB->prefix('e_student') . "` WHERE `class_id` = '{$safeClass}' ORDER BY `class_sit_num`";
+    $result = $xoopsDB->query($sql) or die($sql . '<br>' . $xoopsDB->error());
+    while ($row = $xoopsDB->fetchArray($result)) {
+        $sit_id        = $row['class_sit_num'];
+        $data[$sit_id] = $row;
+    }
+    return $data;
 }
 
 /*-----------執行動作判斷區----------*/
+$op = Request::getString('op', '', 'GET');
 
-if  ($_GET['op']) {
-	//未交作業，給的分數
- 	$score_lost= $xoopsModuleConfig['ESEXAM_LOST'] ;
+if ('' !== $op) {
+    //未交作業，給的分數
+    $score_lost = isset($xoopsModuleConfig['ESEXAM_LOST']) ? (int) $xoopsModuleConfig['ESEXAM_LOST'] : 60;
 
-	//取得所屬作業 排序 班級-作業
- 	$exam_list= get_exam_list('teacher' ,  'class_id ,  assn' ) ;
- 	$class_id = intval($_GET['class'] );
- 	//取得各班的多項成績
- 	$ei = 0 ;
- 	foreach ($exam_list as  $k=>$exam ) {
-
-		if  ($_GET['op'] == 'all' )  {
-			if ($now_class <>  $exam['class_id'] ) {
-				//換班，分數序歸 0
-				$now_class =$exam['class_id'] ;
-				$ei = 0 ;
-				$stud_data[$now_class] =  get_class_stud_list($now_class) ;
-			}
-			//取得成績
-			$score_data[$now_class][$ei] = get_score($exam['assn'] , $stud_data[$now_class] )  ;
-			$ei ++ ;
-		}else {
-			if ($exam['class_id'] ==$class_id ) {
-				//單一班級
-				if ( !$stud_data[$class_id])
-					$stud_data[$class_id] =  get_class_stud_list($class_id) ;
-				//取得成績
-				$score_data[$class_id][$ei] = get_score($exam['assn'] , $stud_data[$class_id] )  ;
-			}
-			$ei ++ ;
-		}
-
- 	}
+    //取得所屬作業 排序 班級-作業
+    $exam_list  = get_exam_list('teacher', 'class_id ,  assn');
+    $class_id   = Request::getString('class', '', 'GET');
+    $now_class  = '';
+    $stud_data  = [];
+    $score_data = [];
+    //取得各班的多項成績
+    $ei = 0;
+    foreach ($exam_list as $exam) {
+        if ('all' === $op) {
+            if ($now_class !== $exam['class_id']) {
+                //換班，分數序歸 0
+                $now_class             = $exam['class_id'];
+                $ei                    = 0;
+                $stud_data[$now_class] = get_class_stud_list($now_class);
+            }
+            //取得成績
+            $score_data[$now_class][$ei] = get_score($exam['assn'], $stud_data[$now_class]);
+            $ei++;
+        } else {
+            if ((string) $exam['class_id'] === $class_id) {
+                //單一班級
+                if (empty($stud_data[$class_id])) {
+                    $stud_data[$class_id] = get_class_stud_list($class_id);
+                }
+                //取得成績
+                $score_data[$class_id][$ei] = get_score($exam['assn'], $stud_data[$class_id]);
+            }
+            $ei++;
+        }
+    }
 
 
 
@@ -157,12 +168,13 @@ if  ($_GET['op']) {
 		$objPHPExcel->setActiveSheetIndex(0)->setCellValue($col_str ,'平均') ;
 
 
+		$stud_order = 0;
 		foreach ( $class_list  as $order => $stud )  {
 			$row++ ;
 			$stud_order++ ;
 
 			$objPHPExcel->setActiveSheetIndex(0)
-				->setCellValue('A'.$row,$class_list_c[$stud['class_id']])
+				->setCellValue('A'.$row, $class_list_c[$stud['class_id']] ?? $stud['class_id'])
 				->setCellValue('B'.$row , $stud['class_sit_num'])
 				->setCellValue('C'.$row ,$stud['name']) ;
 			$stud_id= $stud['stud_id']  ;
@@ -175,7 +187,7 @@ if  ($_GET['op']) {
 					$col_str =$col .$row ;
 
 					//成績，未交給設定分
-					$my_data=$score_one[$stud_id] ;
+					$my_data = $score_one[$stud_id] ?? '';
 					if ($my_data =='' )  {
 						$my_data=$score_lost ;
 						$objPHPExcel->getActiveSheet(0)->getStyle($col_str)->getFont()->getColor()->setARGB('FF808080');

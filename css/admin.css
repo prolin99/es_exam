@@ -1,210 +1,277 @@
 @charset "UTF-8";
-/**
- * MyLinks module
- *
- * You may not change or alter any portion of this comment or credits
- * of supporting developers from this source code or any supporting source code
- * which is considered copyrighted (c) material of the original comment or credit authors.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- *
- * @copyright:: The XOOPS Project http://sourceforge.net/projects/xoops/
- * @license::   http://www.fsf.org/copyleft/gpl.html GNU public license
- * @package::   mylinks
- * @since::     2.5.0
- * @author:     kris <http://www.xoofoo.org>
- * @version::   $Id $
-**/
-#Slideshow_Title {
-  font-size:             20px;
-  color:                 #393e41;
-  height:                50px;
-  border-bottom:         1px solid #393e41;
-  margin-bottom:         5px;
-  line-height:           50px;
-  background-position:   left top;
-  background-repeat:     no-repeat;
-  /*text-shadow: 0 1px 0 #eee,
-         0 2px 0 #e9e9e9,
-         0 3px 0 #ddd,
-         0 4px 0 #d9d9d9,
-         0 5px 0 #ccc,
-         0 6px 1px rgba(0,0,0,.1),
-         0 0 5px rgba(0,0,0,.1),
-         0 1px 3px rgba(0,0,0,.3),
-         0 3px 5px rgba(0,0,0,.2),
-         0 5px 10px rgba(0,0,0,.35),
-         0 10px 10px rgba(0,0,0,.2);*/
-}
-.Slideshow_MediumTitle {
-  font-size:             14px;
-  color:                 #393e41;
-  /*text-shadow: 0 1px 0 #eee,
-         0 2px 0 #e9e9e9,
-         0 3px 0 #ddd,
-         0 4px 0 #d9d9d9,
-         0 5px 0 #ccc,
-         0 6px 1px rgba(0,0,0,.1),
-         0 0 5px rgba(0,0,0,.1),
-         0 1px 3px rgba(0,0,0,.3),
-         0 3px 5px rgba(0,0,0,.2),
-         0 5px 10px rgba(0,0,0,.35),
-         0 10px 10px rgba(0,0,0,.2);*/
-}
-/* Index page */
-#Slideshow_Index {
-    float:                 left;
-    padding:               0 0 0 60px;
-    background-image:      url(../images/admin/index.png);
-    background-position:   left top;
-    background-repeat:     no-repeat;
-}
-/* Help page */
-#Slideshow_Help {
-    float:                 left;
-    padding:               0 0 0 60px;
-    background-image:      url(../images/admin/help.png);
-    background-position:   left top;
-    background-repeat:     no-repeat;
-}
-/* About page */
-#Slideshow_About {
-    float:                 left;
-    padding:               0 0 0 60px;
-    background-image:      url(../images/admin/about.png);
-    background-position:   left top;
-    background-repeat:     no-repeat;
-}
-#about fieldset {
-    margin:                10px;
-    padding:               5px;
-}
-#about legend {
-    margin:                0 5px;
-    padding:               0 5px 8px 5px;
-}
-#about label, #about text {
-    display:               block;
-    float:                 left;
-    margin-bottom:         12px;
-}
-#about label {
-    text-align:            right;
-    width:                 200px;
-    padding-right:         20px;
-}
-#about br {  clear:                 both;}
-#about .txtchangelog { height:350px; overflow:auto;}
 
-fieldset p { margin-bottom: .5em;}
+/* 保留關於頁更新日誌捲動區 */
+#about .txtchangelog,
+.txtchangelog {
+    height: 350px;
+    overflow: auto;
+}
 
-#myid {}
+/* ==========================================================================
+   es_exam 後台介面（參考 tadnews modern-clean + WCAG 2.1 AA/AAA 高對比配色）
+   所有規則限定於 .mod-esexam-admin 內，不影響 XOOPS 全站後台樣式
+   ========================================================================== */
+.mod-esexam-admin {
+    --mod-primary: #0a3d91;
+    --mod-primary-hover: #08306f;
+    --mod-panel-bg: #f8f9fa;
+    --mod-surface: #ffffff;
+    --mod-border: #dce3ec;
+    --mod-text: #1f2937;
+    --mod-muted: #4d4d4d;
+    --mod-success: #0f5132;
+    --mod-warning: #ffc107;
+    --mod-danger: #8b0000;
+    --mod-info-bg: #eef4fb;
+    --mod-info-text: #0a3d91;
 
-/* Buttons style */
-.xo-buttons a, .xo-buttons button{
-    display:block-inline;
-    margin:0 5px 0 0;
-    background: #e4e4e5 url('../images/admin/bg_button.gif') repeat-x;
-    border:1px solid #d6d6d6;
-    border-top:1px solid #dedede;
-    border-left:1px solid #dedede;
-    font-family:"Lucida Grande", Tahoma, Arial, Verdana, sans-serif;
-    font-size:100%;
-    line-height:110%;
-    text-decoration:none;
-    font-weight:bold;
-    color:#454545;
-    cursor:pointer;
-    padding:3px 8px 4px 5px; /* Links */
+    color: var(--mod-text);
+    padding-block: 0.5rem 1.5rem;
 }
-.xo-buttons a:hover, .xo-buttons button:hover {
-    border:1px solid #ccc;
-    border-top:1px solid #d6d6d6;
-    border-left:1px solid #d6d6d6;
-}
-.xo-buttons button{
-    width:auto;
-    overflow:visible;
-    padding:3px 8px 4px 5px; /* IE6 */
-}
-.xo-buttons button[type]{
-    padding:3px 5px 4px 5px; /* Firefox */
-    line-height:15px; /* Safari */
-}
-*:first-child+html button[type]{
-    padding:3px 8px 4px 5px; /* IE7 */
-}
-.xo-buttons button img, .xo-buttons a img{
-    margin:0 3px -3px 0 !important;
-    padding:0;
-    border:none;
-    width:16px;
-    height:16px;
-}
-.ui-corner-all { -moz-border-radius: 5px; -webkit-border-radius: 5px; }
-/* Buttons style */
 
-/* align */
-.floatright{ float:right; margin:0; padding:2px; border:0; }
-.floatleft{ float:left; margin:0; padding:2px; border:0; }
-.aligncenter{ text-align:center; margin:0; padding:2px; border:0; }
-/* align */
+.mod-esexam-admin .mod-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+}
 
- 
+.mod-esexam-admin .mod-page-title {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--mod-primary);
+    line-height: 1.35;
+}
 
-/* menu */
-div.rmmenuicon{
-    margin: 3px;
-    font-family: Tahoma, Arial, Helvetica;
+.mod-esexam-admin .mod-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.mod-esexam-admin .mod-panel {
+    background-color: var(--mod-panel-bg);
+    border: 1px solid var(--mod-border);
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.mod-esexam-admin .mod-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--mod-border);
+    border-radius: 0.5rem;
+    background-color: var(--mod-surface);
+}
+
+.mod-esexam-admin .mod-table {
+    margin-bottom: 0;
+}
+
+.mod-esexam-admin .mod-table thead th {
+    background-color: var(--mod-info-bg);
+    color: var(--mod-info-text);
+    font-weight: 700;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.mod-esexam-admin .mod-table td {
+    vertical-align: middle;
+}
+
+.mod-esexam-admin .mod-actions-cell {
+    white-space: nowrap;
+}
+
+.mod-esexam-admin .mod-meta-muted {
+    color: var(--mod-muted);
+    font-size: 0.875rem;
+}
+
+.mod-esexam-admin .mod-status-banner {
+    min-height: 2.25rem;
+    margin-bottom: 0.75rem;
+}
+
+/* 鍵盤焦點高對比外框 (WCAG 2.1 2.4.7) */
+.mod-esexam-admin a:focus-visible,
+.mod-esexam-admin button:focus-visible,
+.mod-esexam-admin input:focus-visible,
+.mod-esexam-admin select:focus-visible,
+.mod-esexam-admin textarea:focus-visible,
+.mod-esexam-admin .mod-table-wrap:focus-visible {
+    outline: 3px solid var(--mod-primary);
+    outline-offset: 2px;
+}
+
+/* 原生無障礙開關在表格中的對齊與放大點擊區 */
+.mod-esexam-admin .esexam-switch-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1.75rem;
+}
+
+.mod-esexam-admin .esexam-switch-wrap .form-check-input {
+    width: 2.5rem;
+    height: 1.35rem;
+    cursor: pointer;
+}
+
+.mod-esexam-admin .esexam-score-input {
+    min-width: 4.5rem;
+    max-width: 5.5rem;
+}
+
+.mod-esexam-admin .esexam-pwd-input {
+    min-width: 6.5rem;
+    max-width: 9rem;
+}
+
+.mod-esexam-admin .esexam-missing-list {
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.mod-esexam-admin .esexam-missing-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.375rem;
+    background-color: #ffffff;
+    border: 1px solid var(--mod-border);
+    font-size: 0.9rem;
+}
+
+.mod-esexam-admin .esexam-badge-sit {
+    display: inline-block;
+    min-width: 1.75rem;
     text-align: center;
-}
-div.rmmenuicon a {
-    display: block; float: left;
-    height: 75px !important;
-    height: 75px;
-    width: 75px !important;
-    width: 75px;
-    vertical-align: middle;
-    text-decoration : none;
-    border: 1px solid #CCCCCC;
-    padding: 2px 5px 1px 5px;
-    margin: 3px;
-    color: #666666;
-
-    background-color: #f0f0f0;
-    -moz-border-radius: 6px;
-    -webkit-border-radius: 6px;
-    -khtml-border-radius: 6px;
-     border-radius: 6px;
-
-
-}
-div.rmmenuicon img { margin-top: 8px; margin-bottom: 8px; }
-div.rmmenuicon a span {
-    font-size: 11px;
-    font-weight: bold;
-    display: block;
-}
-div.rmmenuicon a:hover{
-    background-color: #FFF6C1;
-    border: 1px solid #FF9900;
-    color: #1E90FF;
-}
-div.rmmenuicon a:hover span{
-    text-decoration: none;
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.25rem;
+    background-color: #374151;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.85rem;
 }
 
-div.CPbigTitle{
-    font-size: 12px;
-    color: #606060;
-    background: no-repeat left top;
-    font-weight: bold;
-    height: 30px;
-    vertical-align: middle;
-    padding: 5px 0 0 40px;
-    border-bottom: 1px solid #393e41;
+/* 新增主題：班級多選卡片與即時已選摘要（失去焦點仍高對比醒目） */
+.mod-esexam-admin .esexam-class-box {
+    background-color: #ffffff;
+    border: 1px solid var(--mod-border);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    max-height: 240px;
+    overflow-y: auto;
 }
-/* menu */
 
-.txtchangelog { height:350px; overflow:auto;}
+.mod-esexam-admin .esexam-class-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.mod-esexam-admin .esexam-class-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.7rem;
+    border: 2px solid #cbd5e1;
+    border-radius: 0.375rem;
+    background-color: #ffffff;
+    color: var(--mod-text);
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    margin: 0;
+}
+
+.mod-esexam-admin .esexam-class-chip:hover {
+    border-color: var(--mod-primary);
+    background-color: var(--mod-info-bg);
+}
+
+.mod-esexam-admin .esexam-class-chip.is-selected {
+    background-color: var(--mod-primary);
+    border-color: var(--mod-primary);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(10, 61, 145, 0.28);
+}
+
+.mod-esexam-admin .esexam-class-chip .form-check-input {
+    margin: 0;
+    cursor: pointer;
+}
+
+.mod-esexam-admin .esexam-selected-summary {
+    background-color: var(--mod-info-bg);
+    border: 1px solid #b6d0f2;
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    margin-top: 0.5rem;
+    font-size: 0.925rem;
+}
+
+.mod-esexam-admin .esexam-selected-badge {
+    display: inline-block;
+    background-color: var(--mod-primary);
+    color: #ffffff;
+    border-radius: 0.25rem;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin: 0.15rem 0.25rem 0.15rem 0;
+}
+
+/* 確保後台按鈕文字高對比，不被 XOOPS 全站連結樣式覆蓋 */
+.mod-esexam-admin a.btn-primary,
+.mod-esexam-admin a.btn-success,
+.mod-esexam-admin a.btn-danger,
+.mod-esexam-admin a.btn-secondary {
+    color: #ffffff !important;
+}
+
+.mod-esexam-admin a.btn-secondary,
+.mod-esexam-admin button.btn-secondary {
+    background-color: #4b5563;
+    border-color: #4b5563;
+    color: #ffffff !important;
+}
+
+.mod-esexam-admin a.btn-secondary:hover,
+.mod-esexam-admin button.btn-secondary:hover {
+    background-color: #374151;
+    border-color: #374151;
+    color: #ffffff !important;
+}
+
+.mod-esexam-admin a.btn-outline-secondary,
+.mod-esexam-admin button.btn-outline-secondary {
+    color: #1f2937 !important;
+    border-color: #6b7280;
+    background-color: #ffffff;
+}
+
+.mod-esexam-admin a.btn-outline-secondary:hover,
+.mod-esexam-admin button.btn-outline-secondary:hover {
+    color: #ffffff !important;
+    background-color: #4b5563;
+    border-color: #4b5563;
+}
+
+.mod-esexam-admin a.btn-warning,
+.mod-esexam-admin button.btn-warning {
+    color: #1f2937 !important;
+}

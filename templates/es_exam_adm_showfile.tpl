@@ -1,324 +1,343 @@
-<{*  評分用的view *}>
-<link rel="stylesheet" type="text/css" media="screen" href="<{$xoops_url}>/modules/tadtools/bootstrap3/css/bootstrap.css" />
-
+<{* 後台評分用的作品預覽視窗 *}>
+<link rel="stylesheet" href="<{$xoops_url}>/modules/tadtools/bootstrap<{$bootstrap|default:5}>/css/bootstrap.min.css">
+<link rel="stylesheet" href="<{$xoops_url}>/modules/tadtools/jquery/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="<{$xoops_url}>/modules/tadtools/css/font-awesome/css/font-awesome.min.css">
+<link rel="stylesheet" href="../css/star-rating.css" media="all">
+<link rel="stylesheet" href="../js/krajee-svg/theme.css" media="all">
+<link rel="stylesheet" href="../css/module.css" media="all">
 
 <script src="<{$xoops_url}>/modules/tadtools/jquery/ui/jquery-ui.js"></script>
-<link rel="stylesheet" href="<{$xoops_url}>/modules/tadtools/jquery/themes/base/jquery-ui.css">
+<script src="../js/star-rating.js"></script>
+<script src="../js/krajee-svg/theme.js"></script>
 
-<link rel="stylesheet" href="<{$xoops_url}>/modules/tadtools/css/font-awesome/css/font-awesome.min.css">
+<div class="container-fluid mod-esexam-viewer <{if $old_file|default:0}>bg-danger-subtle<{/if}>">
+  <div class="alert <{if $old_file|default:0}>alert-danger<{else}>alert-success<{/if}> py-2 px-3 mb-3"
+       role="region"
+       aria-label="作品評分工具列">
+    <div class="row g-2 align-items-center">
+      <div class="col-auto">
+        <span class="fw-semibold">
+          <{$all.sit_id|default:''}>號 <{$all.author|default:''}>
+        </span>
+        <span class="small text-muted ms-1">IP:..<{$all.up_ip|default:''|substr:-5}></span>
+        <{if $old_file|default:0}>
+          <span class="badge bg-danger text-white ms-1">舊檔</span>
+        <{/if}>
+      </div>
 
-  <link rel="stylesheet" href="../css/star-rating.css" media="all" type="text/css"/>
-  <script src="../js/star-rating.js" type="text/javascript"></script>
+      <div class="col-md-3">
+        <label for="comment_<{$all.asfsn}>" class="esexam-sr-only">評語</label>
+        <input class="form-control form-control-sm comment"
+               type="text"
+               name="comment[<{$all.asfsn}>]"
+               id="comment_<{$all.asfsn}>"
+               data-ref="<{$all.asfsn}>"
+               value="<{$all.comment|default:''|escape}>"
+               placeholder="評語"
+               aria-label="教師評語">
+      </div>
 
-<link href="../js/krajee-svg/theme.css" media="all" rel="stylesheet" type="text/css" />
-<script src="../js/krajee-svg/theme.js" type="text/javascript"></script>
+      <div class="col-auto">
+        <input type="text"
+               class="fa-rating"
+               value="<{$all.score_star|default:0}>"
+               data-size="xs"
+               data-min="0"
+               data-max="5"
+               data-show-clear="false"
+               data-show-caption="true"
+               data-ref="<{$all.asfsn}>"
+               aria-label="星等評分">
+      </div>
 
+      <div class="col-auto d-flex align-items-center gap-2">
+        <label for="score_<{$all.asfsn}>" class="col-form-label col-form-label-sm fw-semibold mb-0">成績</label>
+        <input type="number"
+               min="0"
+               max="100"
+               step="1"
+               style="width: 5.5rem;"
+               class="form-control form-control-sm score"
+               name="score[<{$all.asfsn}>]"
+               id="score_<{$all.asfsn}>"
+               data-ref="<{$all.asfsn}>"
+               value="<{if $all.score|default:0}><{$all.score}><{/if}>"
+               placeholder="0-100"
+               aria-label="整數成績，按 Enter 或 PageDown 切換下一位，按 PageUp 切換上一位"
+               title="整數成績（Enter/PageDown 下一位，PageUp 上一位）">
+      </div>
 
-<{if ($old_file) }>
-	<div class='row alert-danger' title='舊檔案'>
-<{else}>
-	<div class='row'>
-<{/if}>
-	<span class="alert alert-success row"  title='左右邊界處，滑鼠滾軸，可切換上下張。'>
-	  <span class=" col-xs-10 col-xs-offset-1">
-		  <span class="col-xs-1 col-xs-1">
-			ip..<{$all.up_ip|substr:-5}>
-		  </span>
-		<span class="col-xs-3">
-		<input class="comment" type="text" onfocus="this.select()"   name="comment[<{$all.asfsn}>]"  id="comment_<{$all.asfsn}>"  data_ref="<{$all.asfsn}>" value="<{$all.comment}>" placeholder='評語'  title="評語">
-		</span>
-		<span class="col-xs-5">
-		<input type="text" class="fa-rating" value="<{$all.score_star}>" data-size="xs"   data-size="xs" data-min="0" data-max="5"  data-show-clear="false" data-show-caption="true" title="" data_ref="<{$all.asfsn}>" >
+      <div class="col-auto ms-auto small" id="ajax_status" role="status" aria-live="polite"></div>
+    </div>
+  </div>
 
-		</span>
-		<span class="col-xs-1 col-xs-1">
-      		<input   onfocus="this.select()"   type="text"  class="score" name="score[<{$all.asfsn}>]"   id="score_<{$all.asfsn}>"  data_ref="<{$all.asfsn}>"
-      		<{if ($all.score)}> value="<{$all.score}>" <{/if}> tabindex="1" placeholder='成績' title="整數成績,enter下一位，pageUp 前 ,PageDown 後" >
-      		</span>
-	  </span>
-	</span>
+  <{if $file_mode|default:'' == 'picture'}>
+    <div class="row">
+      <div class="col-12 text-center">
+        <img class="img-fluid" src="<{$file}>" alt="<{$all.sit_id|default:''}>號 <{$all.author|default:''|escape}> 作品圖片">
+      </div>
+      <{if $all.memo_plain|default:''}>
+        <div class="col-12 text-center mt-3">
+          <span title="<{$all.memo_plain|escape}>"><{$all.memo_plain|truncate:40}></span>
+        </div>
+      <{/if}>
+    </div>
+  <{/if}>
 
-<{*  ---------------------------------------------------------------------------------------------------------------------------   *}>
-	<{if $file_mode=='picture'}>
-	<{*  圖檔 *}>
+  <{if $file_mode|default:'' == 'google'}>
+    <div class="row">
+      <div class="col-12 text-center">
+        <div class="esexam-ratio-16x9">
+          <iframe src="https://docs.google.com/gview?url=<{$file_url|escape:'url'}>&amp;embedded=true"
+                  title="Google 雲端檔案預覽"></iframe>
+        </div>
+        <p class="mt-2">
+          <a href="<{$file}>" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener noreferrer">
+            如果無法查看，請點此開啟原始檔（另開新視窗）
+          </a>
+        </p>
+        <{if $all.memo_plain|default:''}>
+          <div class="mt-2">
+            <span title="<{$all.memo_plain|escape}>"><{$all.memo_plain|truncate:40}></span>
+          </div>
+        <{/if}>
+      </div>
+    </div>
+  <{/if}>
 
-	<div class='col-xs-12 text-center' > <img class='img-responsive  center-block' src='<{$file}>'></div>
-	<div class='col-xs-12 text-center'><{$all.memo}></div>
+  <{if $file_mode|default:'' == 'youtube'}>
+    <div class="row">
+      <div class="col-12 text-center">
+        <div class="esexam-ratio-16x9 mx-auto" style="max-width: 720px;">
+          <iframe src="https://www.youtube.com/embed/<{$all.project_id}>"
+                  title="YouTube 學生作品影片 <{$all.project_id|escape}>"
+                  allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen></iframe>
+        </div>
+        <{if $all.memo_plain|default:''}>
+          <div class="mt-3">
+            <span title="<{$all.memo_plain|escape}>"><{$all.memo_plain|truncate:40}></span>
+          </div>
+        <{/if}>
+      </div>
+    </div>
+  <{/if}>
 
-	<{/if}>
+  <{if $file_mode|default:'' == 'tinkercad'}>
+    <div class="row">
+      <div class="col-12 text-center">
+        <iframe width="725"
+                height="453"
+                style="max-width:100%; border:0;"
+                title="Tinkercad 3D 學生作品 <{$all.project_id|escape}>"
+                src="https://www.tinkercad.com/embed/<{$all.project_id}>?editbtn=1"></iframe>
+        <{if $all.memo_plain|default:''}>
+          <div class="mt-3">
+            <span title="<{$all.memo_plain|escape}>"><{$all.memo_plain|truncate:40}></span>
+          </div>
+        <{/if}>
+      </div>
+    </div>
+  <{/if}>
 
-<{*  ---------------------------------------------------------------------------------------------------------------------------   *}>
-	<{if ($file_mode=='google')}>
-	<{*  pdf (google doc view ) *}>
-	<div class='col-xs-12 text-center' >
-		<iframe src="https://docs.google.com/gview?url=<{$file_url}>&embedded=true" style="width:600px; height:500px;" frameborder="0"></iframe>
-		<br />
-		<a href='<{$file}>' target='_blank'>如果無法查看，原始檔位置</a>
-	</div><div class='col-xs-12 text-center'><{$all.memo}></div>
-	<{/if}>
+  <{if $file_mode|default:'' == 'scratchWeb'}>
+    <div class="row">
+      <div class="col-12 text-center">
+        <p>
+          Scratch 線上作品展示：
+          <a href="https://scratch.mit.edu/projects/<{$all.project_id}>/" target="_blank" rel="noopener noreferrer">原站展示（另開新視窗）</a>
+        </p>
+        <iframe allowfullscreen
+                height="536"
+                width="658"
+                style="max-width:100%; border:0;"
+                title="Scratch 線上作品 <{$all.project_id|escape}>"
+                src="https://scratch.mit.edu/projects/<{$all.project_id}>/embed/"></iframe>
+        <{if $all.memo_plain|default:''}>
+          <div class="mt-2">
+            <span title="<{$all.memo_plain|escape}>"><{$all.memo_plain|truncate:40}></span>
+          </div>
+        <{/if}>
+      </div>
+    </div>
+  <{/if}>
 
-<{*  ---------------------------------------------------------------------------------------------------------------------------   *}>
-	<{if $file_mode=='youtube'}>
-	<{*  youtube  *}>
-	<div class='col-12 text-center'>
- 		<iframe width="560" height="315" src="https://www.youtube.com/embed/<{$all.project_id}>"
- 			frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen>
- 		</iframe>
-		<p><{$all.memo}></p>
-	</div>
-	<{/if}>
+  <{if $file_mode|default:'' == 'scratch3'}>
+    <div class="row">
+      <div class="col-12 text-center">
+        <iframe allowfullscreen
+                height="536"
+                width="725"
+                style="max-width:100%; border:0;"
+                title="Scratch 作品播放器"
+                src="../play_scratch.php?asfsn=<{$all.asfsn}>"></iframe>
+        <p class="mt-2">
+          <a href="<{$file}>" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener noreferrer">
+            下載原始檔案（另開新視窗）
+          </a>
+        </p>
+        <{if $all.memo_plain|default:''}>
+          <div class="mt-2">
+            <span title="<{$all.memo_plain|escape}>"><{$all.memo_plain|truncate:40}></span>
+          </div>
+        <{/if}>
+      </div>
+    </div>
+  <{/if}>
 
- <{*  ---------------------------------------------------------------------------------------------------------------------------   *}>
-	<{if $file_mode=='tinkercad'}>
-	<{*  tinkercad  *}>
+  <{if $file_mode|default:'' == 'flash'}>
+    <div class="row">
+      <div class="col-12 text-center">
+        <{if $all.memo_plain|default:''}>
+          <div id="flashContentdoc" class="mb-2">
+            <span title="<{$all.memo_plain|escape}>"><{$all.memo_plain|truncate:40}></span>
+          </div>
+        <{/if}>
+        <div class="alert alert-warning">
+          現代瀏覽器已停止支援 Flash 播放器，請直接
+          <a href="<{$file}>" target="_blank" rel="noopener noreferrer">下載檔案（另開新視窗）</a>。
+        </div>
+      </div>
+    </div>
+  <{/if}>
 
-	<div class='col-12 text-center'>
- 		<iframe width="725" height="453" src="https://www.tinkercad.com/embed/<{$all.project_id}>?editbtn=1"
- 			frameborder="0" marginwidth="0" marginheight="0" scrolling="no">
- 		</iframe>
-		<p><{$all.memo}></p>
-	</div>
-
-	<{/if}>
-
-<{*  ---------------------------------------------------------------------------------------------------------------------------   *}>
-	<{if $file_mode=='scratchWeb'}>
-	<{*  scrtach web   *}>
-	<div class='col-12 text-center'>
-		Scratch 一套使用拖拉拼湊就可以寫程式的工具，很好玩的程式軟體。<a href='https://scratch.mit.edu/' target='_blank'>官方網站</a><br /><br />
-		<br />
-		<iframe allowfullscreen="" allowtransparency="false" bgcolor="#220000" height="536" scrolling="no"
-		src="https://scratch.mit.edu/projects/<{$all.project_id}>/embed/"
-		 width="658">
-	     </iframe>
-		 <p> <a href='https://scratch.mit.edu/projects/<{$all.project_id}>/' target='_blank'>原站展示</a></p>
-		 <{$all.memo}>
-	</div>
-	<{/if}>
-
-
-    <{*  ---------------------------------------------------------------------------------------------------------------------------   *}>
-    	<{if $file_mode=='scratch3'}>
-    	<{*  scrtach3  *}>
-
-        <div class='row' >
-    	<div class='col-12 text-center'>
-    		<iframe allowfullscreen="" allowtransparency="false" bgcolor="#220000" height="536" scrolling="no"
-    		src="../play_scratch.php?asfsn=<{$all.asfsn}>"	 width="725">
-    	     </iframe>
-    		 <p> <a href='<{$file}>' target='_blank'>下載</a></p>
-    		 <{$all.memo}>
-    	</div>
-    	</div>
-     	<{/if}>
-
-<{*  ---------------------------------------------------------------------------------------------------------------------------   *}>
-	<{if $file_mode=='flash'}>
-	<{*  scratch *}>
-	<div class='col-xs-12 text-center'>
-		<div id="flashContentdoc" ><{$all.memo}></div>
-		<div class='row'>
-
-				<div id="flashContent" > <br>  如未出現 Flash 畫面 <br> 請點選此處並允許執行 Flash <br> <img src="../images/flash_start.png">  <br>
-				</div>
-	 				<script type="text/javascript" src="../swfobject.js"></script>
-					<script type="text/javascript">
-					/**
-					 * Tries to show browser's promt for enabling flash
-					 *
-					 * Chrome starting from 56 version and Edge from 15 are disabling flash
-					 * by default. To promt user to enable flash, they suggest to send user to
-					 * flash player download page. Then this browser will catch such request
-					 * and show a promt to user:
-					 * https://www.chromium.org/flash-roadmap#TOC-Developer-Recommendations
-					 * In this method we are forcing such promt by navigating user to adobe
-					 * site in iframe, instead of top window
-					 */
-					function requestFlashPermission() {
-					    var iframe = document.createElement('iframe');
-					    iframe.src = 'https://get.adobe.com/flashplayer';
-					    iframe.sandbox = '';
-					    document.body.appendChild(iframe);
-					    document.body.removeChild(iframe);
-					}
-
-
-					var isNewEdge = (navigator.userAgent.match(/Edge\/(\d+)/) || [])[1] > 14;
-					var isNewSafari = (navigator.userAgent.match(/OS X (\d+)/) || [])[1] > 9;
-					var isNewChrome = (navigator.userAgent.match(/Chrom(e|ium)\/(\d+)/) || [])[2] > 56
-					    && !/Mobile/i.test(navigator.userAgent);
-					var canRequestPermission = isNewEdge || isNewSafari || isNewChrome;
-
-					if (!swfobject.hasFlashPlayerVersion('10') && canRequestPermission) {
-					    requestFlashPermission();
-					    // Chrome requires user's click in order to allow iframe embeding
-					    $(window).one('click', requestFlashPermission);
-					}
-					var flashvars ={};
-					var params = {
-					  bgcolor: "#FFFFFF",
-					  allowScriptAccess: "always",
-					  allowFullScreen: "true",
-					  wmode: "window",
-					  menu:"‘false"
-					};
-					var attributes = {};
-					swfobject.embedSWF("<{$file}>", "flashContent", "512", "387", "11.7.0","../images/expressInstall.swf", flashvars, params, attributes);
-					</script>
-
-		</div>
-
-	</div>
-	<{/if}>
-
-<{*  ---------------------------------------------------------------------------------------------------------------------------   *}>
-	<{if $file_mode=='pdf'}>
-	<{*  pdf *}>
-	<div class='col-xs-12 text-center'>
- 		<div id="pdfContent" ><a href="<{$file}>" target="_blank">下載檔案</a>.</p> <p> <{$all.memo}></p></div>
-		<div class="embed-responsive embed-responsive-16by9">
-	       <object class="embed-responsive-item" data="<{$file}>" type="application/pdf" internalinstanceid="9" title="">
-	           <p>Your browser isn't supporting embedded pdf files. You can download the file
-	               <a href="<{$file}>">here</a>.</p>
-	       </object>
-	    </div>
-
- 	</div>
-
-
-	<{/if}>
-
-
+  <{if $file_mode|default:'' == 'pdf'}>
+    <div class="row">
+      <div class="col-12 text-center">
+        <div id="pdfContent" class="mb-2">
+          <a href="<{$file}>" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener noreferrer">
+            下載 PDF 檔案（另開新視窗）
+          </a>
+          <{if $all.memo_plain|default:''}>
+            <div class="mt-2">
+              <span title="<{$all.memo_plain|escape}>"><{$all.memo_plain|truncate:40}></span>
+            </div>
+          <{/if}>
+        </div>
+        <div class="esexam-ratio-16x9">
+          <object data="<{$file}>" type="application/pdf" title="PDF 學生作品預覽">
+            <p>
+              您的瀏覽器不支援內嵌檢視 PDF，請直接
+              <a href="<{$file}>" target="_blank" rel="noopener noreferrer">下載 PDF 檔案（另開新視窗）</a>。
+            </p>
+          </object>
+        </div>
+      </div>
+    </div>
+  <{/if}>
 </div>
 
-<script  >
-/*
- $(function() {
-    var spinner = $( "#score_<{$all.asfsn}>" ).spinner({ 	min: 0, max: 100     }) ;
+<script>
+  var ES_EXAM_TOKEN = "<{$es_exam_token|default:''|escape:'javascript'}>";
+  var ES_BASE_SCORE = parseInt("<{$base_score|default:70}>", 10);
 
-  });
-
- $( "#score_<{$all.asfsn}>" ).on("spinstop", function(){
-   $(this).change();
-});
- */
-  //分數拉條
-  $(function() {
-		$( ".slider" ).slider({
- 			slide: function( event, ui ) {
- 				var v_id= $(this).attr('data_ref')
-				$( "#score_"+v_id ).val(  parseInt("<{$base_score}>", 10) + ui.value );
-			}});
-
-
-	});
-
- //離開才做動作寫入成績
-  $(function() {
-		$( ".slider" ).focusout(function(){
-
-			var get_score =parseInt("<{$base_score}>", 10) +$(this).slider( "value" ) ;
-			var v_id= $(this).attr('data_ref') ;
-
- 			save_score('score', v_id ,  get_score    ) ;
-			//alert(v_id +  get_score  );
-		})		;
-
-	});
-
-//成績直接修改
-$(function() {
-	$(".score").keydown(function(event){
-
-		//pagedown or enter
-		if ( event.which ==34 ||  event.which ==13 ) {
-			$(this).change() ;
-  			parent.$.fancybox.next() ;
-		}
-		//pageUp
-		if ( event.which ==33) {
-			$(this).change() ;
- 			parent.$.fancybox.prev() ;
-		}
-	});
-
-	$(".score").change(function(){
-		var v_id = $( this ).attr('data_ref') ;
-		var get_score = $( this ).val();
-		//alert(get_score) ;
-		get_score = get_score.trim() ;
-    	 	if (get_score ) {
-  			if  ( get_score < parseInt("<{$base_score}>", 10)  )
-  				alert (  '分數低於基本分:' +"<{$base_score}>" ) ;
-    	   		if (  (get_score > 100) | (get_score<0)  | (! isInteger(get_score) ) ) {
-    	   			alert (  '輸入分數有問題！') ;
-    	   			$(this).val(0) ;
-    	   			$(this).focus() ;
-    	   			get_score= 0 ;
-  			}
-
- 		}
- 		save_score( 'score' ,v_id ,  get_score ) ;
-	});
-
-
-});
-
-function isInteger(value) {
-    return (value == parseInt(value));
-}
-
-
-
-
-//評語直接修改
-$(function() {
-	$(".comment").change(function(){
-		var v_id = $( this ).attr('data_ref') ;
-		var get_score = $( this ).val();
- 		save_score( 'comment' ,v_id ,  get_score ) ;
-	});
-});
-
- //寫入成績、評語
- function save_score(do_mode ,tid , sdata )  {
-  	$.ajax({
- 		url: 'ajax_score_exam_data.php',
- 		type: 'GET',
- 		data: {do: do_mode , id:tid  , setdata :sdata    },
- 	})
- 	.done(function(data) {
- 		console.log("success");
- 		//alert(data) ;
- 	})
- 	.fail(function() {
- 		console.log("error");
-
- 	})
- 	.always(function() {
- 		console.log("complete");
- 	});
+  function showViewerStatus(type, message) {
+    var cls = type === 'error' ? 'text-danger fw-bold' : 'text-success fw-bold';
+    $('#ajax_status').html('<span class="' + cls + '">' + $('<div>').text(message).html() + '</span>');
   }
 
+  function save_score(doMode, tid, sdata, callback) {
+    $.ajax({
+      url: 'ajax_score_exam_data.php',
+      type: 'POST',
+      dataType: 'json',
+      data: {
+        do: doMode,
+        id: tid,
+        setdata: sdata,
+        XOOPS_TOKEN_REQUEST: ES_EXAM_TOKEN
+      }
+    })
+    .done(function (res) {
+      if (res && res.status === 'ok') {
+        showViewerStatus('ok', res.message);
+        if (typeof callback === 'function') {
+          callback(true);
+        }
+      } else {
+        showViewerStatus('error', (res && res.message) ? res.message : '儲存失敗');
+        if (typeof callback === 'function') {
+          callback(false);
+        }
+      }
+    })
+    .fail(function (xhr) {
+      var msg = '連線失敗';
+      if (xhr && xhr.responseJSON && xhr.responseJSON.message) {
+        msg = xhr.responseJSON.message;
+      }
+      showViewerStatus('error', msg);
+      if (typeof callback === 'function') {
+        callback(false);
+      }
+    });
+  }
 
-  </script>
-<script type='text/javascript'>
-	//星等評分
-	jQuery(document).ready(function () {
+  $(function () {
+    $('.fa-rating').rating({
+      hoverOnClear: false,
+      step: 0.5,
+      clearCaption: '未評',
+      starCaptions: function (val) {
+        return val;
+      }
+    });
 
-      $('.fa-rating').rating({
-          hoverOnClear: false  
-      });
+    $('.score, .comment').on('focus', function () {
+      $(this).select();
+    });
 
-          $('.fa-rating').on(
-                  'change', function () {
-                      //取得
-                      var v_id= $(this).attr('data_ref') ;
-                      console.log( v_id + 'Rating selected: ' + $(this).val());
-                      var rate_score = (100- <{$base_score}>) / 5 ;
-                      var get_score = parseInt("<{$base_score}>", 10) + $(this).val() * rate_score ;
-                      $( "#score_"+v_id ).val( get_score );
-                      save_score( 'score' ,v_id ,  get_score ) ;
-                  });
-      });
-  </script>
+    function validateAndSaveScore($el, afterSave) {
+      var v_id = $el.data('ref');
+      var get_score = $.trim($el.val());
+      if (get_score !== '') {
+        var num = Number(get_score);
+        if (!Number.isFinite(num) || num > 100 || num < 0 || Math.floor(num) !== num) {
+          showViewerStatus('error', '請輸入 0 到 100 的整數！');
+          $el.val('').focus();
+          return;
+        }
+        if (num < ES_BASE_SCORE) {
+          showViewerStatus('error', '提醒：分數低於基本分 ' + ES_BASE_SCORE);
+        }
+      }
+      save_score('score', v_id, get_score, afterSave);
+    }
+
+    $('.score').on('keydown', function (event) {
+      // PageDown (34) 或 Enter (13) 存檔後切換下一位
+      if (event.which === 34 || event.which === 13) {
+        event.preventDefault();
+        validateAndSaveScore($(this), function (ok) {
+          if (ok && parent && parent.$ && parent.$.fancybox) {
+            parent.$.fancybox.next();
+          }
+        });
+      }
+      // PageUp (33) 存檔後切換上一位
+      if (event.which === 33) {
+        event.preventDefault();
+        validateAndSaveScore($(this), function (ok) {
+          if (ok && parent && parent.$ && parent.$.fancybox) {
+            parent.$.fancybox.prev();
+          }
+        });
+      }
+    }).on('change', function () {
+      validateAndSaveScore($(this));
+    });
+
+    $('.comment').on('change', function () {
+      var v_id = $(this).data('ref');
+      save_score('comment', v_id, $(this).val());
+    });
+
+    $('.fa-rating').on('change', function () {
+      var v_id = $(this).data('ref');
+      var rate_score = (100 - ES_BASE_SCORE) / 5;
+      var get_score = Math.round(ES_BASE_SCORE + Number($(this).val()) * rate_score);
+      $('#score_' + v_id).val(get_score);
+      save_score('score', v_id, get_score);
+    });
+  });
+</script>

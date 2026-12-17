@@ -9,11 +9,9 @@
  *
  * @copyright    XOOPS Project (https://xoops.org)
  * @license      http://www.fsf.org/copyleft/gpl.html GNU public license
- * @package
+ * @package      es_exam
  * @since        2.5.0
- * @author
- * @version      $Id $
- **/
+ */
 require_once dirname(dirname(dirname(__DIR__))) . '/include/cp_header.php';
 
 xoops_loadLanguage('main', $xoopsModule->getVar('dirname'));
@@ -25,7 +23,13 @@ if (!isset($xoopsTpl) || !is_object($xoopsTpl)) {
 
 xoops_cp_header();
 
-// Define Stylesheet and JScript
-$xoTheme->addStylesheet(XOOPS_URL . '/modules/' . $xoopsModule->getVar('dirname') . '/css/admin.css');
-//$xoTheme->addScript("browse.php?Frameworks/jquery/jquery.js");
-//$xoTheme->addScript("browse.php?modules/" . $xoopsModule->getVar("dirname") . "/js/admin.js");
+// 參考 tadnews 載入 Bootstrap 後台與模組樣式（帶版本號防快取）
+$mod_dir   = $xoopsModule->getVar('dirname');
+$bootstrap = !empty($_SESSION['bootstrap']) ? (int) $_SESSION['bootstrap'] : 5;
+$mod_css_v = @filemtime(XOOPS_ROOT_PATH . "/modules/{$mod_dir}/css/module.css") ?: 1;
+$adm_css_v = @filemtime(XOOPS_ROOT_PATH . "/modules/{$mod_dir}/css/admin.css") ?: 1;
+
+$xoTheme->addStylesheet('modules/tadtools/css/iconize.css');
+$xoTheme->addStylesheet(XOOPS_URL . "/modules/tadtools/css/xoops_adm{$bootstrap}.css");
+$xoTheme->addStylesheet("modules/{$mod_dir}/css/module.css?v={$mod_css_v}");
+$xoTheme->addStylesheet("modules/{$mod_dir}/css/admin.css?v={$adm_css_v}");

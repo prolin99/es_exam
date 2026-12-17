@@ -5,7 +5,7 @@ $modversion = array();
 //---模組基本資訊---//
 $modversion['name'] = _MI_ESEXAM_NAME;
 //$modversion['version'] = 2.42 ;
-$modversion['version'] = $_SESSION['xoops_version'] >= 20511 ? '2.7.0-Stable' : '2.7';
+$modversion['version'] = (isset($_SESSION['xoops_version']) && $_SESSION['xoops_version'] >= 20511) ? '2.8.0-Stable' : '2.8';
 $modversion['description'] = _MI_ESEXAM_DESC;
 $modversion['author'] = _MI_ESEXAM_AUTHOR;
 $modversion['credits'] = _MI_ESEXAM_CREDITS;
@@ -16,14 +16,14 @@ $modversion['image'] = 'images/logo.png';
 $modversion['dirname'] = basename(dirname(__FILE__));
 
 //---模組狀態資訊---//
-$modversion['release_date'] = '2024/12/17';
+$modversion['release_date'] = '2026-12-17';
 $modversion['module_website_url'] = 'https://github.com/prolin99/es_exam';
 $modversion['module_website_name'] = 'prolin';
 $modversion['module_status'] = 'release';
 $modversion['author_website_url'] = 'https://github.com/prolin99/es_exam';
 $modversion['author_website_name'] = 'prolin';
-$modversion['min_php'] = 5.4;
-$modversion['min_xoops'] = '2.5';
+$modversion['min_php'] = '8.3';
+$modversion['min_xoops'] = '2.5.11';
 $modversion['min_tadtools'] = '2.02';
 /*
 //---paypal資訊---//

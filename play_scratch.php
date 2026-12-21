@@ -39,7 +39,7 @@ if ('' !== $sub_name && preg_match('/^(sb|sb2|sb3)$/i', $sub_name) && is_file($r
     if (!is_dir($sb3ExtPath)) {
         $zip = new \ZipArchive();
         if (true === $zip->open($realFile)) {
-            $allowedAssetExts = ['json', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'wav', 'mp3', 'ogg', 'txt'];
+            $allowedAssetExts = ['json', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'wav', 'mp3', 'ogg', 'txt', 'ttf', 'otf', 'woff', 'woff2'];
             $maxFiles         = 2000;
             $maxTotalBytes    = 100 * 1024 * 1024; // 100 MB 防 Zip Bomb
             $totalBytes       = 0;

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- We only include this to explicitly loosen the CSP of various packager environments. It does not provide any security. -->
   <meta http-equiv="Content-Security-Policy" content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: blob:">
-  <title>scratch player</title>
+  <title>Scratch 作品播放器</title>
   <style>
     body {
       color: #ffffff;
@@ -65,7 +65,7 @@
       box-sizing: border-box;
     }
     #loading {
-      
+
     }
     .progress-bar-outer {
       border: 1px solid currentColor;
@@ -110,14 +110,14 @@
       border: 0;
       border-radius: 4px;
     }
-    .control-button:hover {
+    .control-button-highlight:hover {
       background: #ff4c4c26;
     }
-    .control-button.active {
+    .control-button-highlight.active {
       background: #ff4c4c59;
     }
     .fullscreen-button {
-      background: white !important;
+      background: white;
     }
     .standalone-fullscreen-button {
       position: absolute;
@@ -140,17 +140,15 @@
     .sc-monitor-row-value-editing .sc-monitor-row-value-outer {
       background-color: #e25b27;
     }
-    
   </style>
   <meta name="theme-color" content="#000000">
-  
 </head>
 <body>
   <div id="app"></div>
 
-  <div id="launch" class="screen" hidden title="Click to start">
+  <div id="launch" class="screen" hidden role="button" tabindex="0" aria-label="開始執行 Scratch 作品" title="點擊開始執行">
     <div class="green-flag">
-      <svg viewBox="0 0 16.63 17.5" width="42" height="44">
+      <svg viewBox="0 0 16.63 17.5" width="42" height="44" aria-hidden="true">
         <defs><style>.cls-1,.cls-2{fill:#4cbf56;stroke:#45993d;stroke-linecap:round;stroke-linejoin:round;}.cls-2{stroke-width:1.5px;}</style></defs>
         <path class="cls-1" d="M.75,2A6.44,6.44,0,0,1,8.44,2h0a6.44,6.44,0,0,0,7.69,0V12.4a6.44,6.44,0,0,1-7.69,0h0a6.44,6.44,0,0,0-7.69,0"/>
         <line class="cls-2" x1="0.75" y1="16.75" x2="0.75" y2="0.75"/>
@@ -158,15 +156,13 @@
     </div>
   </div>
 
-  <div id="loading" class="screen">
-    <noscript>Enable JavaScript</noscript>
-    
-    
+  <div id="loading" class="screen" role="status" aria-live="polite" aria-label="作品載入中">
+    <noscript>請啟用瀏覽器的 JavaScript 以播放作品</noscript>
     <div class="progress-bar-outer"><div class="progress-bar-inner" id="loading-inner"></div></div>
   </div>
 
-  <div id="error" class="screen" hidden>
-    <h1>Error</h1>
+  <div id="error" class="screen" hidden role="alert">
+    <h1>載入發生錯誤</h1>
     <details>
       <summary id="error-message"></summary>
       <p id="error-stack"></p>
@@ -223,11 +219,11 @@
       scaffolding.setUsername("player####".replace(/#/g, () => Math.floor(Math.random() * 10)));
       scaffolding.setAccentColor("#ff4c4c");
 
-      scaffolding.addCloudProvider(new Scaffolding.Cloud.WebSocketProvider(["wss://clouddata.turbowarp.org","wss://clouddata.turbowarp.xyz"], "60917032"));
-
       const greenFlagButton = document.createElement('img');
       greenFlagButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16.63 17.5"><path d="M.75 2a6.44 6.44 0 017.69 0h0a6.44 6.44 0 007.69 0v10.4a6.44 6.44 0 01-7.69 0h0a6.44 6.44 0 00-7.69 0" fill="#4cbf56" stroke="#45993d" stroke-linecap="round" stroke-linejoin="round"/><path stroke-width="1.5" fill="#4cbf56" stroke="#45993d" stroke-linecap="round" stroke-linejoin="round" d="M.75 16.75v-16"/></svg>');
-      greenFlagButton.className = 'control-button';
+      greenFlagButton.className = 'control-button control-button-highlight green-flag-button';
+      greenFlagButton.alt = '開始執行（綠旗）';
+      greenFlagButton.title = '開始執行（綠旗）';
       greenFlagButton.draggable = false;
       greenFlagButton.addEventListener('click', () => {
         scaffolding.greenFlag();
@@ -243,9 +239,43 @@
         where: 'top-left'
       });
 
+      const pauseButton = document.createElement('img');
+      pauseButton.className = 'control-button control-button-highlight pause-button';
+      pauseButton.draggable = false;
+      let isPaused = false;
+      pauseButton.addEventListener('click', () => {
+        vm.setPaused(!isPaused);
+      });
+      const updatePause = () => {
+        if (isPaused) {
+          pauseButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg width="16" height="16" viewBox="0 0 4.2333332 4.2333335" xmlns="http://www.w3.org/2000/svg"><path d="m3.95163484 2.02835365-1.66643921.9621191-1.66643913.96211911V.10411543l1.66643922.9621191z" fill="#ffae00"/></svg>');
+          pauseButton.alt = '繼續執行';
+          pauseButton.title = '繼續執行';
+        } else {
+          pauseButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg width="16" height="16" viewBox="0 0 4.2333332 4.2333335" xmlns="http://www.w3.org/2000/svg"><g fill="#ffae00"><path d="M.389.19239126h1.2631972v3.8485508H.389zM2.5810001.19239126h1.2631972v3.8485508H2.5810001z"/></g></svg>');
+          pauseButton.alt = '暫停執行';
+          pauseButton.title = '暫停執行';
+        }
+      };
+      vm.runtime.on('RUNTIME_PAUSED', () => {
+        isPaused = true;
+        updatePause();
+      });
+      vm.runtime.on('RUNTIME_UNPAUSED', () => {
+        isPaused = false;
+        updatePause();
+      });
+      updatePause();
+      scaffolding.addControlButton({
+        element: pauseButton,
+        where: 'top-left'
+      });
+
       const stopAllButton = document.createElement('img');
       stopAllButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14"><path fill="#ec5959" stroke="#b84848" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" d="M4.3.5h5.4l3.8 3.8v5.4l-3.8 3.8H4.3L.5 9.7V4.3z"/></svg>');
-      stopAllButton.className = 'control-button';
+      stopAllButton.className = 'control-button control-button-highlight stop-all-button';
+      stopAllButton.alt = '停止全部';
+      stopAllButton.title = '停止全部';
       stopAllButton.draggable = false;
       stopAllButton.addEventListener('click', () => {
         scaffolding.stopAll();
@@ -282,8 +312,12 @@
           document.body.classList.toggle('is-fullscreen', isFullScreen);
           if (isFullScreen) {
             fullscreenButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg width="20" height="20" xmlns="http://www.w3.org/2000/svg"><g fill="' + fillColor + '" fill-rule="evenodd"><path d="M12.662 3.65l.89.891 3.133-2.374a.815.815 0 011.15.165.819.819 0 010 .986L15.467 6.46l.867.871c.25.25.072.664-.269.664L12.388 8A.397.397 0 0112 7.611V3.92c0-.341.418-.514.662-.27M7.338 16.35l-.89-.89-3.133 2.374a.817.817 0 01-1.15-.166.819.819 0 010-.985l2.37-3.143-.87-.871a.387.387 0 01.27-.664L7.612 12a.397.397 0 01.388.389v3.692a.387.387 0 01-.662.27M7.338 3.65l-.89.891-3.133-2.374a.815.815 0 00-1.15.165.819.819 0 000 .986l2.37 3.142-.87.871a.387.387 0 00.27.664L7.612 8A.397.397 0 008 7.611V3.92a.387.387 0 00-.662-.27M12.662 16.35l.89-.89 3.133 2.374a.817.817 0 001.15-.166.819.819 0 000-.985l-2.368-3.143.867-.871a.387.387 0 00-.269-.664L12.388 12a.397.397 0 00-.388.389v3.692c0 .342.418.514.662.27"/></g></svg>');
+            fullscreenButton.alt = '離開全螢幕';
+            fullscreenButton.title = '離開全螢幕';
           } else {
-            fullscreenButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg width="20" height="20" xmlns="http://www.w3.org/2000/svg"><g fill="' + fillColor + '" fill-rule="evenodd"><path d="M16.338 7.35l-.89-.891-3.133 2.374a.815.815 0 01-1.15-.165.819.819 0 010-.986l2.368-3.142-.867-.871a.387.387 0 01.269-.664L16.612 3a.397.397 0 01.388.389V7.08a.387.387 0 01-.662.27M3.662 12.65l.89.89 3.133-2.374a.817.817 0 011.15.166.819.819 0 010 .985l-2.37 3.143.87.871c.248.25.071.664-.27.664L3.388 17A.397.397 0 013 16.611V12.92c0-.342.418-.514.662-.27M3.662 7.35l.89-.891 3.133 2.374a.815.815 0 001.15-.165.819.819 0 000-.986L6.465 4.54l.87-.871a.387.387 0 00-.27-.664L3.388 3A.397.397 0 003 3.389V7.08c0 .341.418.514.662.27M16.338 12.65l-.89.89-3.133-2.374a.817.817 0 00-1.15.166.819.819 0 000 .985l2.368 3.143-.867.871a.387.387 0 00.269.664l3.677.005a.397.397 0 00.388-.389V12.92a.387.387 0 00-.662-.27"/></g></svg>');
+            fullscreenButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg width="20" height="20" xmlns="http://www.w3.org/2000/svg"><g fill="' + fillColor + '" fill-rule="evenodd"><path d="M16.338 7.35l-.89-.891-3.133 2.374a.815.815 0 01-1.15-.165.819.819 0 010-.986l2.368-3.142-.867-.871a.387.387 0 01.269-.664L16.612 3a.397.397 0 01.388.389V7.08a.387.387 0 01-.662.27M3.662 12.65l.89.89 3.133-2.374a.817.817 0 011.15.166.819.819 0 010 .985l-2.37 3.143.87.871c.248.25.071.664-.27.664L3.388 17A.397.397 0 013 16.611V12.92c0-.342.418-.514.662-.27M3.662 7.35l-.89-.891 3.133-2.374a.815.815 0 001.15-.165.819.819 0 000-.986L6.465 4.54l.87-.871a.387.387 0 00-.27-.664L3.388 3A.397.397 0 003 3.389V7.08c0 .341.418.514.662.27M16.338 12.65l-.89.89-3.133-2.374a.817.817 0 001.15-.166.819.819 0 000 .985l2.368 3.143-.867.871a.387.387 0 00-.269.664l3.677.005a.397.397 0 00.388-.389V12.92a.387.387 0 00-.662-.27"/></g></svg>');
+            fullscreenButton.alt = '全螢幕顯示';
+            fullscreenButton.title = '全螢幕顯示';
           }
         };
         updateFullScreen();
@@ -316,14 +350,18 @@
       });
       if (vm.renderer.setMaxTextureDimension) vm.renderer.setMaxTextureDimension(2048);
 
+      // enforcePrivacy threat model only makes sense in the editor
+      if (vm.runtime.setEnforcePrivacy) vm.runtime.setEnforcePrivacy(false);
+
       if (typeof ScaffoldingAddons !== 'undefined') {
-        ScaffoldingAddons.run(scaffolding, {"gamepad":false,"pointerlock":false,"specialCloudBehaviors":false,"unsafeCloudBehaviors":false,"pause":false});
+        ScaffoldingAddons.run(scaffolding, {"gamepad":false,"pointerlock":false,"specialCloudBehaviors":false,"unsafeCloudBehaviors":false,"pause":true});
       }
 
+      // 禁止從學生作品載入未受信任的外部自訂擴充腳本
       scaffolding.setExtensionSecurityManager({
-        getSandboxMode: 'unsandboxed',
+        getSandboxMode: () => 'sandboxed',
         canLoadExtensionFromProject: (url) => {
-          handleError(new Error('Missing custom extension: ' + url));
+          handleError(new Error('不允許載入外部自訂擴充功能：' + url));
           return Promise.resolve(false);
         }
       });
@@ -335,27 +373,32 @@
       handleError(e);
     }
   </script>
-  
-  
-    <script>
-      const getProjectData = (function() {
-        const storage = scaffolding.storage;
-        storage.onprogress = (total, loaded) => {
-          setProgress(interpolate(0.2, 0.98, loaded / total));
-        };
-        // assets 修改　目錄
-        storage.addWebStore(
-          [storage.AssetType.ImageVector, storage.AssetType.ImageBitmap, storage.AssetType.Sound],
-          (asset) => new URL('<{$sb3_path}>' + asset.assetId + '.' + asset.dataFormat, location).href
-        );
-        return () => new Promise((resolve, reject) => {
+
+  <script>
+    const getProjectData = (function() {
+      const storage = scaffolding.storage;
+      storage.onprogress = (total, loaded) => {
+        setProgress(interpolate(0.2, 0.98, loaded / total));
+      };
+
+      // 指向學生作品解壓目錄
+      storage.addWebStore(
+        [
+          storage.AssetType.ImageVector,
+          storage.AssetType.ImageBitmap,
+          storage.AssetType.Sound,
+          storage.AssetType.Font
+        ].filter(i => i),
+        (asset) => new URL('<{$sb3_path}>' + asset.assetId + '.' + asset.dataFormat, location).href
+      );
+      return () => new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.onload = () => {
           resolve(xhr.response);
         };
         xhr.onerror = () => {
           if (location.protocol === 'file:') {
-            reject(new Error('Zip environment must be used from a website, not from a file URL.'));
+            reject(new Error('Zip environment must be used on a website, not on a local file.'));
           } else {
             reject(new Error('Request to load project data failed.'));
           }
@@ -366,12 +409,11 @@
           }
         };
         xhr.responseType = 'arraybuffer';
-        // assets 修改　目錄
         xhr.open('GET', "<{$sb3_path}>project.json");
         xhr.send();
       });
-      })();
-    </script>
+    })();
+  </script>
   <script>
     const run = async () => {
       const projectData = await getProjectData();
@@ -381,10 +423,17 @@
       if (false) {
         scaffolding.start();
       } else {
-        launchScreen.hidden = false;
-        launchScreen.addEventListener('click', () => {
+        const startProject = () => {
           launchScreen.hidden = true;
           scaffolding.start();
+        };
+        launchScreen.hidden = false;
+        launchScreen.addEventListener('click', startProject);
+        launchScreen.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            startProject();
+          }
         });
         launchScreen.focus();
       }

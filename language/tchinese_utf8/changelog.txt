@@ -24,8 +24,8 @@
 
 【更新記錄】
  =================================================
- 2.8.1版 (2026-12-24)
-   1. 修正語系檔重複定義常數警告：移除 language/tchinese_utf8/main.php 重複定義的 _MD_TADASSIGN_ASSN，並為 main.php 與 admin.php 語系常數加上 defined() 防護，避免與 XOOPS 核心 _WEEK 等常數衝突。
+ 2.9.0版 (2026-12-24)
+   1. 修正語系檔重複定義常數警告。
    2. 於 include/onInstall.php 補上 Tadtools autoloader 防呆載入，避免安裝時找不到 Utility 類別。
    3. 修改更新時的錯誤
 

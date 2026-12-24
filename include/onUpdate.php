@@ -1,5 +1,7 @@
 <?php
 use XoopsModules\Tadtools\Utility;
+require_once dirname(__DIR__) . '/function.php';
+
 function xoops_module_update_es_exam(&$module, $old_version) {
 
     if(!chk_add_gview()) go_update_add_gview();
@@ -8,7 +10,7 @@ function xoops_module_update_es_exam(&$module, $old_version) {
     if(!chk_add_uploadUrl()) go_update_add_uploadUrl();
     if(!chk_add_teamwork()) go_update_add_teamwork();
 
-    require_once dirname(__DIR__) . '/function.php';
+
     es_exam_protect_upload_dir();
 
     return true;

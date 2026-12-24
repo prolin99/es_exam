@@ -24,6 +24,11 @@
 
 【更新記錄】
  =================================================
+ 2.8.1版 (2026-12-24)
+   1. 修正語系檔重複定義常數警告：移除 language/tchinese_utf8/main.php 重複定義的 _MD_TADASSIGN_ASSN，並為 main.php 與 admin.php 語系常數加上 defined() 防護，避免與 XOOPS 核心 _WEEK 等常數衝突。
+   2. 於 include/onInstall.php 補上 Tadtools autoloader 防呆載入，避免安裝時找不到 Utility 類別。
+   3. 修改更新時的錯誤
+
  2.8.0版 (2026-12-17)
    1. 全面支援 PHP 8.3 與 Bootstrap 4/5，並符合無障礙 2.1（WCAG 2.1 AA）規範（語意化標題、表格區域、表單標籤、高對比配色與鍵盤焦點、移除禁止縮放限制）。
    2. 強化 AJAX 處理與安全性：改用 POST、加入 CSRF Token 驗證、權限與作業所有權檢查、輸入驗證、純 JSON 回應，以及前端即時狀態提示與失敗還原。
